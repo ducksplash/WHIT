@@ -148,7 +148,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer ShortMessyHairPreview;
     public SkinnedMeshRenderer BitchyBobPreview;
     public SkinnedMeshRenderer LongPlaittedHairPreview;
-    public SkinnedMeshRenderer HaPlaceholder3Preview;
+    public SkinnedMeshRenderer SweetBobPreview;
     public SkinnedMeshRenderer HaPlaceholder4Preview;
     public SkinnedMeshRenderer HaPlaceholder5Preview;
     public SkinnedMeshRenderer HaPlaceholder6Preview;
@@ -307,7 +307,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer ShortMessyHair;
     public SkinnedMeshRenderer BitchyBob;
     public SkinnedMeshRenderer LongPlaittedHair;
-    public SkinnedMeshRenderer HaPlaceholder3;
+    public SkinnedMeshRenderer SweetBob;
     public SkinnedMeshRenderer HaPlaceholder4;
     public SkinnedMeshRenderer HaPlaceholder5;
     public SkinnedMeshRenderer HaPlaceholder6;
@@ -660,7 +660,7 @@ public class NorasWardrobe : MonoBehaviour
             PyjamaHair, DatingHair, PapilioHair, OutHair, UpHair, HomelessHair, TwinTailsHair, UpDo,
             SunHair, HeartHair, CloudHair, AngelHair, BlondeHair,
             GingerHair, GingerTwinTails, BlondeTwinTails, DagnyHair, AsymmetricalHair,
-            BitchyBob, LongPlaittedHair, HaPlaceholder3, HaPlaceholder4, HaPlaceholder5,
+            BitchyBob, LongPlaittedHair, SweetBob, HaPlaceholder4, HaPlaceholder5,
             HaPlaceholder6, HaPlaceholder7, HaPlaceholder8, HaPlaceholder9, ShortMessyHair
         };
 
@@ -686,7 +686,7 @@ public class NorasWardrobe : MonoBehaviour
             UpHairPreview, HomelessHairPreview, TwinTailsHairPreview, UpDoPreview,
             SunHairPreview, HeartHairPreview, CloudHairPreview, AngelHairPreview, BlondeHairPreview,
             GingerHairPreview, GingerTwinTailsPreview, BlondeTwinTailsPreview, DagnyHairPreview, AsymmetricalHairPreview,
-            BitchyBobPreview, LongPlaittedHairPreview, HaPlaceholder3Preview, HaPlaceholder4Preview, HaPlaceholder5Preview,
+            BitchyBobPreview, LongPlaittedHairPreview, SweetBobPreview, HaPlaceholder4Preview, HaPlaceholder5Preview,
             HaPlaceholder6Preview, HaPlaceholder7Preview, HaPlaceholder8Preview, HaPlaceholder9Preview, ShortMessyHairPreview
         };
 
@@ -835,7 +835,7 @@ public class NorasWardrobe : MonoBehaviour
         if (AsymmetricalHair != null) { AsymmetricalHair.enabled = false; }
         if (BitchyBob != null) { BitchyBob.enabled = false; }
         if (LongPlaittedHair != null) { LongPlaittedHair.enabled = false; }
-        if (HaPlaceholder3 != null) { HaPlaceholder3.enabled = false; }
+        if (SweetBob != null) { SweetBob.enabled = false; }
         if (HaPlaceholder4 != null) { HaPlaceholder4.enabled = false; }
         if (HaPlaceholder5 != null) { HaPlaceholder5.enabled = false; }
         if (HaPlaceholder6 != null) { HaPlaceholder6.enabled = false; }
@@ -871,7 +871,7 @@ public class NorasWardrobe : MonoBehaviour
         if (AsymmetricalHairPreview != null) { AsymmetricalHairPreview.enabled = false; }
         if (BitchyBobPreview != null) { BitchyBobPreview.enabled = false; }
         if (LongPlaittedHairPreview != null) { LongPlaittedHairPreview.enabled = false; }
-        if (HaPlaceholder3Preview != null) { HaPlaceholder3Preview.enabled = false; }
+        if (SweetBobPreview != null) { SweetBobPreview.enabled = false; }
         if (HaPlaceholder4Preview != null) { HaPlaceholder4Preview.enabled = false; }
         if (HaPlaceholder5Preview != null) { HaPlaceholder5Preview.enabled = false; }
         if (HaPlaceholder6Preview != null) { HaPlaceholder6Preview.enabled = false; }
@@ -1118,7 +1118,7 @@ public class NorasWardrobe : MonoBehaviour
             case HairName.AsymmetricalHair: if (AsymmetricalHair != null) { AsymmetricalHair.enabled = true; } break;
             case HairName.BitchyBob: if (BitchyBob != null) { BitchyBob.enabled = true; } break;
             case HairName.LongPlaittedHair: if (LongPlaittedHair != null) { LongPlaittedHair.enabled = true; } break;
-            case HairName.HaPlaceholder3: if (HaPlaceholder3 != null) { HaPlaceholder3.enabled = true; } break;
+            case HairName.SweetBob: if (SweetBob != null) { SweetBob.enabled = true; } break;
             case HairName.HaPlaceholder4: if (HaPlaceholder4 != null) { HaPlaceholder4.enabled = true; } break;
             case HairName.HaPlaceholder5: if (HaPlaceholder5 != null) { HaPlaceholder5.enabled = true; } break;
             case HairName.HaPlaceholder6: if (HaPlaceholder6 != null) { HaPlaceholder6.enabled = true; } break;
@@ -1158,7 +1158,7 @@ public class NorasWardrobe : MonoBehaviour
             case HairName.AsymmetricalHair: if (AsymmetricalHairPreview != null) { AsymmetricalHairPreview.enabled = true; } break;
             case HairName.BitchyBob: if (BitchyBobPreview != null) { BitchyBobPreview.enabled = true; } break;
             case HairName.LongPlaittedHair: if (LongPlaittedHairPreview != null) { LongPlaittedHairPreview.enabled = true; } break;
-            case HairName.HaPlaceholder3: if (HaPlaceholder3Preview != null) { HaPlaceholder3Preview.enabled = true; } break;
+            case HairName.SweetBob: if (SweetBobPreview != null) { SweetBobPreview.enabled = true; } break;
             case HairName.HaPlaceholder4: if (HaPlaceholder4Preview != null) { HaPlaceholder4Preview.enabled = true; } break;
             case HairName.HaPlaceholder5: if (HaPlaceholder5Preview != null) { HaPlaceholder5Preview.enabled = true; } break;
             case HairName.HaPlaceholder6: if (HaPlaceholder6Preview != null) { HaPlaceholder6Preview.enabled = true; } break;
@@ -2817,7 +2817,7 @@ public class NorasWardrobeEditor : Editor
         DrawButtonRow(me, clearAllStyle,
             ("BitchyBob", () => me.SetHair(HairName.BitchyBob)),
             ("LongPlaittedHair", () => me.SetHair(HairName.LongPlaittedHair)),
-            ("HaPlaceholder3", () => me.SetHair(HairName.HaPlaceholder3)));
+            ("SweetBob", () => me.SetHair(HairName.SweetBob)));
         DrawButtonRow(me, clearAllStyle,
             ("HaPlaceholder4", () => me.SetHair(HairName.HaPlaceholder4)),
             ("HaPlaceholder5", () => me.SetHair(HairName.HaPlaceholder5)),
@@ -3157,7 +3157,7 @@ public enum HairName
     ShortMessyHair,
     BitchyBob,
     LongPlaittedHair,
-    HaPlaceholder3,
+    SweetBob,
     HaPlaceholder4,
     HaPlaceholder5,
     HaPlaceholder6,
@@ -3640,7 +3640,19 @@ public enum OutfitName
     LongModestDressAndCardi,
     UntuckedBlousseAndTinySkirt,
     BusinessDressAndCardi,
-    PrettyPetticoat
+    PrettyPetticoat,
+    AltWorkDress,
+    ShortVickieDress,
+    OpenStringyDress,
+    BlousseTuckedInTinySkirt,
+    StringyDressTwo,
+    ClingyTopAndTinySkirt,
+    ClingyTopAndPantsTop,
+    ModestWorkWear,
+    GoodChristianWife,
+    StringyTopSkirtAndCardi,
+    SleevelessTopAndSkirt,
+    ShortStrappyDress
     
     
 }

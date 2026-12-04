@@ -3647,12 +3647,31 @@ public enum OutfitName
     BlousseTuckedInTinySkirt,
     StringyDressTwo,
     ClingyTopAndTinySkirt,
-    ClingyTopAndPantsTop,
+    ClingyTopAndPants,
     ModestWorkWear,
     GoodChristianWife,
     StringyTopSkirtAndCardi,
     SleevelessTopAndSkirt,
-    ShortStrappyDress
+    ShortStrappyDress,
+    BookClub,
+    EdeaWho,
+    ClingyTopAndJeans,
+    JeansAndTopWithCardi,
+    SkirtWithTightsCardiAndTop,
+    CroppedBlousseAndPleatedSkirt,
+    ImprovedStringyDress,
+    EdeaSweats,
+    CasualWorkSweaterAndSkirt,
+    ModestOfficeTopAndSkirt,
+    EdeaPartyDress,
+    MiniskirtWithLayeredTopTwo,
+    ClingyTopAndShorts,
+    StraplessShortDressAndCardi,
+    LayeredTopAndMediumSkirt,
+    Maggie,
+    ElegantDressTwo,
+    AsymRuffleTopAndPleatedSkirt,
+    TinyTopAndShorts
     
     
 }

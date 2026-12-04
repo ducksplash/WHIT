@@ -511,7 +511,8 @@ public enum GAMELEVEL
     RoarkInside,
     FarsetCentralStation,
     EnteringTawley,
-    TawleyMeatsMaze
+    TawleyMeatsMaze,
+    TheBloodTub
 }
 
 public enum DevModeScene

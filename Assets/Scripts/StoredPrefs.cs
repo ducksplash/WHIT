@@ -20,7 +20,7 @@ public class StoredPrefs : MonoBehaviour
     private static PlayerData data = new PlayerData();
     private static bool isLoaded = false;
 
-    public static bool IsReady { get; private set; }
+    public bool IsReady { get; private set; }
 
     public static event Action OnPrefsSaved;
     public static event Action OnPlayerDataLoaded;
@@ -63,7 +63,7 @@ public class StoredPrefs : MonoBehaviour
         NotifyGameMasterWhenReady().Forget();
     }
 
-    public static void WhenLoaded(Action callback)
+    public void WhenLoaded(Action callback)
     {
         if (callback == null) return;
 
@@ -85,7 +85,7 @@ public class StoredPrefs : MonoBehaviour
         OnPlayerDataLoaded += Handler;
     }
 
-    public static UniTask WhenLoadedAsync()
+    public UniTask WhenLoadedAsync()
     {
         EnsureInstanceExists();
         _ = Instance.EnsureLoadedAsync();

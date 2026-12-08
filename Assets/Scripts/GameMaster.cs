@@ -334,8 +334,9 @@ public class GameMaster : MonoBehaviour
         StartAudio(AudioProfile.NorasFlat);
         EventManager.GameStartedEvent();
         EventManager.LevelLoaded();
-        
-        NoraManager.InitialiseNora(true);
+
+        Debug.Log("override: 'set a work outfit' is set to "+!DEBUGGERY);
+        NoraManager.InitialiseNora(!DEBUGGERY);
         
         LoadingManager.SceneFadeIn();
         DialogueManager.PlayThought(ThoughtName.StartingWork);

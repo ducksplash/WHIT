@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading.Tasks;
 using UnityEngine;
 
 #if UNITY_EDITOR
@@ -12,9 +12,13 @@ using UnityEditor;
 
 public class NoraManager : MonoBehaviour
 {
+    private const string StoredOutfitKey = "NorasOutfit";
+    private const string LogTag = "[NoraManager] ";
+
     public OutfitName CurrentOutfit = OutfitName.Work;
     private List<OutfitName> usedOutfits = new List<OutfitName>();
     public bool IsDead;
+    public bool DebugLogging = true;
     public List<Deaths> DeathTexts = new List<Deaths>();
 
     private void Start()
@@ -23,31 +27,108 @@ public class NoraManager : MonoBehaviour
     }
 
 
-    public void InitialiseNora(bool outfitOverride = false)
+    private void Log(string message)
     {
-        // retrieve and apply Nora's outfit
+        if (DebugLogging) { Debug.Log(LogTag + message); }
+    }
 
-        if (!outfitOverride)
+
+    
+    public async void InitialiseNora(bool outfitOverride = false)
+    {
+        Log($"InitialiseNora called (frame {Time.frameCount}), outfitOverride={outfitOverride}");
+
+        while (StoredPrefs.Instance == null || !StoredPrefs.Instance.IsReady)
         {
-            int stored = StoredPrefs.Instance.GetInt("NorasOutfit", 0);
+            await Task.Yield();
+        }
 
-            CurrentOutfit = Enum.IsDefined(typeof(OutfitName), stored) ? (OutfitName)stored : OutfitName.Work;
+        Log($"StoredPrefs ready (frame {Time.frameCount})");
 
-            if (CurrentOutfit == OutfitName.None) CurrentOutfit = OutfitName.Work;
+        while (GameMaster.Instance == null || GameMaster.Instance.NorasWardrobe == null)
+        {
+            await Task.Yield();
+        }
+
+        await Task.Yield();
+        await Task.Yield();
+
+        if (this == null) { return; }
+
+        Log($"Wardrobe found, continuing (frame {Time.frameCount})");
+
+        NorasWardrobe wardrobe = GameMaster.Instance.NorasWardrobe;
+
+        if (outfitOverride)
+        {
+            CurrentOutfit = OutfitName.Work;
+            Log("Override requested, applying Work");
+            wardrobe.SetMainOutfit(CurrentOutfit);
+            return;
+        }
+
+        if (wardrobe.TryApplyPyjamas())
+        {
+            CurrentOutfit = wardrobe.currentOutfit;
+            Log($"Pyjama time in the flat, wearing {CurrentOutfit} (not stored)");
+            return;
+        }
+
+        int stored = StoredPrefs.Instance.GetInt(StoredOutfitKey, 0);
+
+        Log($"Stored value for '{StoredOutfitKey}' = {stored}");
+
+        if (stored == (int)OutfitName.None)
+        {
+            Log("Nothing stored, first spawn");
+            wardrobe.SelectAndApplyFirstOutfit();
+            CurrentOutfit = wardrobe.currentOutfit;
+            Log($"First spawn outfit is {CurrentOutfit}");
+            return;
+        }
+
+        if (IsStoredOutfitUsable(wardrobe, stored))
+        {
+            CurrentOutfit = (OutfitName)stored;
+            Log($"Applying stored outfit {CurrentOutfit}");
+            wardrobe.ToggleOutfit(CurrentOutfit, true);
         }
         else
         {
-            CurrentOutfit = OutfitName.Work;
+            Log("Stored outfit not usable, selecting a new one");
+            SetNorasOutfit();
+        }
+    }
+
+
+    private bool IsStoredOutfitUsable(NorasWardrobe wardrobe, int stored)
+    {
+        if (!Enum.IsDefined(typeof(OutfitName), stored))
+        {
+            Log($"Stored value {stored} is not a defined OutfitName");
+            return false;
         }
 
-        GameMaster.Instance.NorasWardrobe.SetMainOutfit(CurrentOutfit);
+        OutfitName storedOutfit = (OutfitName)stored;
+
+        if (storedOutfit == OutfitName.None)
+        {
+            Log("Stored outfit is None");
+            return false;
+        }
+
+        if (!wardrobe.IsOutfitRestorable(storedOutfit))
+        {
+            Log($"Stored outfit {storedOutfit} cannot be restored (no Outfit asset, marked for deletion, or burned)");
+            return false;
+        }
+
+        return true;
     }
 
 
     public void KillPlayer(Death causeOfDeath)
     {
-        //if (GameMaster.Instance.PauseManager.IsPaused) GameMaster.Instance.PauseManager.UnpauseGame();
-        //
         if (GameMaster.Instance.PLAYERBUSY) return;
         if (IsDead) return;
 
@@ -77,82 +158,22 @@ public class NoraManager : MonoBehaviour
         Player.Instance.Respawn();
     }
 
-
-    public void InitialiseAfterDeath()
-    {
-        
-    }
-
+    
 
     public void SetNorasOutfit()
     {
-        // Define %stage%
-        // Select a random outfit from %stage%
-        // ensure outfit is not used
+        NorasWardrobe wardrobe = GameMaster.Instance.NorasWardrobe;
 
-        int DiedTimes = Player.Instance.PlayerStatus.NumberOfDeaths;
-        OutfitStage currentOutfitStage;
+        int diedTimes = Player.Instance != null ? Player.Instance.PlayerStatus.NumberOfDeaths : 0;
 
-        switch (DiedTimes)
-        {
-            case > 85:
-                currentOutfitStage = OutfitStage.StageThree;
-                break;
-            case > 25:
-                currentOutfitStage = OutfitStage.StageTwo;
-                break;
-            default:
-                currentOutfitStage = OutfitStage.StageOne;
-                break;
-        }
-        
-        // Select type of outfit
+        Log($"SetNorasOutfit: deaths={diedTimes}, outfit before={wardrobe.currentOutfit}, StoredPrefs ready={StoredPrefs.Instance != null && StoredPrefs.Instance.IsReady}");
 
-        OutfitType selectedOutfitType = OutfitType.Work;
+        wardrobe.SelectAndApplyOutfitForDeaths(diedTimes);
 
-        switch (GameMaster.Instance.THISLEVEL)
-        {
-            case GAMELEVEL.ETV:
-                selectedOutfitType = OutfitType.Work;
-                break;
+        CurrentOutfit = wardrobe.currentOutfit;
 
+        Log($"SetNorasOutfit: outfit after={CurrentOutfit}, '{StoredOutfitKey}' now reads {StoredPrefs.Instance.GetInt(StoredOutfitKey, 0)}");
 
-            case GAMELEVEL.NorasFlat:
-                
-                DateTime now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, GameMaster.Instance.GameTimeZone);
-
-                int hour = now.Hour;
-
-                bool isNight;
-                if (GameMaster.Instance.nightTimeStartsAt < GameMaster.Instance.nightTimeEndsAt)
-                    isNight = hour >= GameMaster.Instance.nightTimeStartsAt && hour < GameMaster.Instance.nightTimeEndsAt;
-                else
-                    isNight = hour >= GameMaster.Instance.nightTimeStartsAt || hour < GameMaster.Instance.nightTimeEndsAt;
-
-                if (isNight)
-                {
-                    selectedOutfitType = OutfitType.Pyjamas;
-                }
-                else
-                {
-                    selectedOutfitType = OutfitType.Main;
-                }
-                
-                
-                break;
-
-            case GAMELEVEL.NorasOldFlat:
-                selectedOutfitType = OutfitType.Main;
-                break;
-
-            
-            
-            
-        }
-
-
-
-        GameMaster.Instance.NorasWardrobe.SetRandomOutfitOfType(selectedOutfitType);
     }
     
     
@@ -161,10 +182,6 @@ public class NoraManager : MonoBehaviour
 
     public void SaveNora()
     {
-        // StoredPrefs.Instance.SetInt("NORA", (int)CurrentNora);
-        // StoredPrefs.Instance.Save();
-        
-        // Once saved and safe, then initialise the nora
         InitialiseNora();
     }
     
@@ -189,7 +206,6 @@ public class NoraManagerEditor : Editor
 
     public override void OnInspectorGUI()
     {
-        // Draw the default inspector first (so you still see CurrentOutfit etc.)
         DrawDefaultInspector();
 
         EditorGUILayout.Space(12);
@@ -205,7 +221,6 @@ public class NoraManagerEditor : Editor
 
             EditorGUILayout.Space(4);
 
-            // ── Kill / Respawn ──────────────────────────────────────
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUI.backgroundColor = new Color(0.9f, 0.3f, 0.3f);
@@ -223,13 +238,17 @@ public class NoraManagerEditor : Editor
                 GUI.backgroundColor = Color.white;
             }
 
-            // ── Future buttons can go here ──────────────────────────
-            // Example:
-            // EditorGUILayout.Space(8);
-            // if (GUILayout.Button("Set Random Outfit", GUILayout.Height(28)))
-            // {
-            //     manager.SetNorasOutfit();
-            // }
+            EditorGUILayout.Space(8);
+
+            if (GUILayout.Button("Re-Initialise Nora (use stored outfit)", GUILayout.Height(28)))
+            {
+                manager.InitialiseNora();
+            }
+
+            if (GUILayout.Button("Select New Outfit", GUILayout.Height(28)))
+            {
+                manager.SetNorasOutfit();
+            }
         }
     }
 }

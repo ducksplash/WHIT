@@ -67,7 +67,7 @@ public class PlayerStatus : MonoBehaviour
     {
         // StoredPrefs may still be loading from disk — WhenLoaded guarantees
         // the callback fires only once data is fully deserialised.
-        StoredPrefs.WhenLoaded(LoadFromPrefs);
+        StoredPrefs.Instance.WhenLoaded(LoadFromPrefs);
     }
 
     // ── Load ───────────────────────────────────────────────────────────────

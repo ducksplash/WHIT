@@ -120,10 +120,10 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer StraplessHeelsRedShoesPreview;
     public SkinnedMeshRenderer StraplessHeelsPinkShoesPreview;
     public SkinnedMeshRenderer StraplessHeelsSilverShoesPreview;
-    public SkinnedMeshRenderer ShuPlaceholder5ShoesPreview;
+    public SkinnedMeshRenderer WhiteBalletShoesShoesPreview;
 
     [Header("Preview Hair")]
-    public SkinnedMeshRenderer DefaultHairPreview;
+    public SkinnedMeshRenderer LongBrownHairPreview;
     public SkinnedMeshRenderer WorkHairPreview;
     public SkinnedMeshRenderer WorkHairTwoPreview;
     public SkinnedMeshRenderer CasualHairPreview;
@@ -279,10 +279,10 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer StraplessHeelsRedShoes;
     public SkinnedMeshRenderer StraplessHeelsPinkShoes;
     public SkinnedMeshRenderer StraplessHeelsSilverShoes;
-    public SkinnedMeshRenderer ShuPlaceholder5Shoes;
+    public SkinnedMeshRenderer WhiteBalletShoesShoes;
 
     [Header("Hair")]
-    public SkinnedMeshRenderer DefaultHair;
+    public SkinnedMeshRenderer LongBrownHair;
     public SkinnedMeshRenderer WorkHair;
     public SkinnedMeshRenderer WorkHairTwo;
     public SkinnedMeshRenderer CasualHair;
@@ -350,7 +350,15 @@ public class NorasWardrobe : MonoBehaviour
     public InputActionReference holdToggleDebug;
     public InputActionReference holdToggleUndress;
 
+    private const string StoredOutfitKey = "NorasOutfit";
+    private const string BurnedOutfitsKey = "BurnedOutfits";
+
+    private bool _hasStarted;
+    private bool _burnedLoaded;
+
     private Dictionary<OutfitName, Outfit> _outfitLookup = new Dictionary<OutfitName, Outfit>();
+
+    private static readonly OutfitBand[] AllBands = (OutfitBand[])Enum.GetValues(typeof(OutfitBand));
 
     private static readonly OutfitType[] InspectorSectionOrder =
     {
@@ -394,21 +402,79 @@ public class NorasWardrobe : MonoBehaviour
         { SwitchToOutfit(OutfitName.Work); }
         else { DisableAllMainOutfits(); }
 
+        _hasStarted = true;
+
         SetupInput();
 
-        BurnedOutfits = new List<OutfitName>(StoredPrefs.Instance.GetCollection<List<OutfitName>>("BurnedOutfits"));
+        EnsureBurnedOutfitsLoaded();
 
     }
 
 
+    private void EnsureBurnedOutfitsLoaded()
+    {
+        if (_burnedLoaded) { return; }
+        if (!Application.isPlaying) { return; }
+        if (StoredPrefs.Instance == null || !StoredPrefs.Instance.IsReady) { return; }
+
+        BurnedOutfits = new List<OutfitName>(StoredPrefs.Instance.GetCollection<List<OutfitName>>(BurnedOutfitsKey));
+        _burnedLoaded = true;
+    }
+
+    private bool IsBurnableOutfit(OutfitName outfit)
+    {
+        Outfit data = GetOutfit(outfit);
+        return data != null && IsBandedType(data.outfitType);
+    }
+
+    public bool IsOutfitBurned(OutfitName outfit)
+    {
+        EnsureBurnedOutfitsLoaded();
+        return IsBurnableOutfit(outfit) && BurnedOutfits.Contains(outfit);
+    }
+
+    public bool IsOutfitRestorable(OutfitName outfit)
+    {
+        if (outfit == OutfitName.None) { return false; }
+
+        Outfit data = GetOutfit(outfit);
+
+        if (data == null) { return false; }
+        if (data.MarkedForDeletion) { return false; }
+
+        return !IsOutfitBurned(outfit);
+    }
+
     public void BurnOutfit()
     {
+        if (currentOutfit == OutfitName.None)
+        {
+            Debug.Log("NorasWardrobe: No outfit is being worn, nothing to burn.");
+            return;
+        }
+
+        if (!IsBurnableOutfit(currentOutfit))
+        {
+            if (DebugMode) { Debug.Log($"NorasWardrobe: {currentOutfit} is not a Work, Main, NightOut or Special outfit, so it is not burned."); }
+            return;
+        }
+
+        EnsureBurnedOutfitsLoaded();
+
+        if (!_burnedLoaded)
+        {
+            Debug.LogWarning($"NorasWardrobe: StoredPrefs is not ready, {currentOutfit} could not be burned.");
+            return;
+        }
+
         if (!BurnedOutfits.Contains(currentOutfit))
         {
             BurnedOutfits.Add(currentOutfit);
 
-            StoredPrefs.Instance.SetCollection("BurnedOutfits", BurnedOutfits, CollectionType.list);
+            StoredPrefs.Instance.SetCollection(BurnedOutfitsKey, BurnedOutfits, CollectionType.list);
             StoredPrefs.Instance.Save();
+
+            if (DebugMode) { Debug.Log($"NorasWardrobe: Burned {currentOutfit} [{(int)currentOutfit}]."); }
         }
     }
     
@@ -446,48 +512,144 @@ public class NorasWardrobe : MonoBehaviour
     {
         DebugMode = !DebugMode;
     }
-    
-    
-    private List<OutfitName> GetOutfitsForStageExcludingBurned(OutfitStage stage)
+
+
+    private void PersistCurrentOutfit(OutfitName outfit)
     {
+        if (!Application.isPlaying) { return; }
+
+        if (!_hasStarted)
+        {
+            if (DebugMode) { Debug.Log($"NorasWardrobe: Not persisting {outfit}, wardrobe has not finished Start yet."); }
+            return;
+        }
+
+        if (outfit == OutfitName.None) { return; }
+
+        if (StoredPrefs.Instance == null || !StoredPrefs.Instance.IsReady)
+        {
+            if (DebugMode) { Debug.Log($"NorasWardrobe: Not persisting {outfit}, StoredPrefs is not ready."); }
+            return;
+        }
+
+        if (StoredPrefs.Instance.GetInt(StoredOutfitKey, 0) == (int)outfit) { return; }
+
+        StoredPrefs.Instance.SetInt(StoredOutfitKey, (int)outfit);
+        StoredPrefs.Instance.Save();
+
+        if (DebugMode) { Debug.Log($"NorasWardrobe: Persisted {outfit} [{(int)outfit}] to '{StoredOutfitKey}'."); }
+    }
+    
+    
+    private static bool IsBandedType(OutfitType type)
+    {
+        return type == OutfitType.Work || type == OutfitType.Main || type == OutfitType.NightOut || type == OutfitType.Special;
+    }
+
+    private bool IsOutfitSelectable(Outfit outfit)
+    {
+        return outfit != null && outfit.thisOutfit != OutfitName.None && IsOutfitSpawnable(outfit.thisOutfit);
+    }
+
+    private List<OutfitName> GetSelectableOutfits(Func<Outfit, bool> filter, bool excludeBurned)
+    {
+        EnsureBurnedOutfitsLoaded();
+
+        if (Outfits == null) { return new List<OutfitName>(); }
+
         return Outfits
-            .Where(o => o != null && o.outfitStage == stage && IsOutfitSpawnable(o.thisOutfit) && !BurnedOutfits.Contains(o.thisOutfit))
+            .Where(o => IsOutfitSelectable(o) && filter(o) && (!excludeBurned || !BurnedOutfits.Contains(o.thisOutfit)))
             .Select(o => o.thisOutfit)
+            .Distinct()
             .ToList();
     }
 
-    private int CountSpawnableOutfitsForStage(OutfitStage stage)
+    private List<OutfitName> GetBandPool(OutfitBand band, bool excludeBurned)
     {
-        if (Outfits == null) { return 0; }
+        return GetSelectableOutfits(o => IsBandedType(o.outfitType) && o.outfitBand == band, excludeBurned);
+    }
 
-        return Outfits.Count(o => o != null && o.thisOutfit != OutfitName.None && o.outfitStage == stage && IsOutfitSpawnable(o.thisOutfit));
+    private void StoreOutfit(OutfitName outfit)
+    {
+        if (!Application.isPlaying) { return; }
+        if (StoredPrefs.Instance == null || !StoredPrefs.Instance.IsReady) { return; }
+        if (StoredPrefs.Instance.GetInt(StoredOutfitKey, 0) == (int)outfit) { return; }
+
+        StoredPrefs.Instance.SetInt(StoredOutfitKey, (int)outfit);
+        StoredPrefs.Instance.Save();
+    }
+
+    private void ApplySelectedOutfit(OutfitName selected)
+    {
+        ToggleOutfit(selected, true);
+        StoreOutfit(selected);
+    }
+
+    public bool IsPyjamaTime()
+    {
+        if (GameMaster.Instance == null) { return false; }
+        if (GameMaster.Instance.THISLEVEL != GAMELEVEL.NorasFlat) { return false; }
+
+        DateTime now = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, GameMaster.Instance.GameTimeZone);
+
+        int hour = now.Hour;
+
+        if (GameMaster.Instance.nightTimeStartsAt < GameMaster.Instance.nightTimeEndsAt)
+        {
+            return hour >= GameMaster.Instance.nightTimeStartsAt && hour < GameMaster.Instance.nightTimeEndsAt;
+        }
+
+        return hour >= GameMaster.Instance.nightTimeStartsAt || hour < GameMaster.Instance.nightTimeEndsAt;
+    }
+
+    public bool TryApplyPyjamas()
+    {
+        if (!IsPyjamaTime()) { return false; }
+
+        List<OutfitName> pool = GetSelectableOutfits(o => o.outfitType == OutfitType.Pyjamas, false);
+
+        if (pool.Count == 0) { return false; }
+
+        if (pool.Count > 1) { pool.Remove(currentOutfit); }
+
+        ToggleOutfit(pool[Random.Range(0, pool.Count)], true);
+
+        return true;
+    }
+
+    public void SelectAndApplyFirstOutfit()
+    {
+        ApplySelectedOutfit(OutfitName.Work);
     }
 
     public void SelectAndApplyOutfitForDeaths(int deaths)
     {
-        OutfitStage stage;
+        if (TryApplyPyjamas()) { return; }
 
-        int stageOneCount = CountSpawnableOutfitsForStage(OutfitStage.StageOne);
-        int stageTwoCount = CountSpawnableOutfitsForStage(OutfitStage.StageTwo);
-
-        if (deaths < stageOneCount) { stage = OutfitStage.StageOne; }
-        else if (deaths < stageOneCount + stageTwoCount) { stage = OutfitStage.StageTwo; }
-        else { stage = OutfitStage.StageThree; }
-
-        List<OutfitName> pool = GetOutfitsForStageExcludingBurned(stage);
-
-        if (pool.Count == 0)
+        foreach (OutfitBand band in AllBands)
         {
-            Debug.LogWarning($"NorasWardrobe: No unburned outfits left for {stage}.");
+            List<OutfitName> pool = GetBandPool(band, true);
+
+            if (pool.Count > 0)
+            {
+                ApplySelectedOutfit(pool[Random.Range(0, pool.Count)]);
+                return;
+            }
+        }
+
+        List<OutfitName> anyPool = GetSelectableOutfits(o => IsBandedType(o.outfitType), false);
+
+        if (anyPool.Count == 0)
+        {
+            Debug.LogWarning("NorasWardrobe: No spawnable outfits exist.");
             return;
         }
 
-        OutfitName selected = pool[Random.Range(0, pool.Count)];
+        Debug.Log("NorasWardrobe: All spawnable outfits have been burned. Selecting at random regardless of burned status.");
 
-        SetMainOutfit(selected);
+        if (anyPool.Count > 1) { anyPool.Remove(currentOutfit); }
 
-        StoredPrefs.Instance.SetInt("NorasOutfit", (int)selected);
-        StoredPrefs.Instance.Save();
+        ApplySelectedOutfit(anyPool[Random.Range(0, anyPool.Count)]);
     }
     
     
@@ -656,7 +818,7 @@ public class NorasWardrobe : MonoBehaviour
 
         SkinnedMeshRenderer[] allHair =
         {
-            DefaultHair, WorkHair, WorkHairTwo, CasualHair,
+            LongBrownHair, WorkHair, WorkHairTwo, CasualHair,
             PyjamaHair, DatingHair, PapilioHair, OutHair, UpHair, HomelessHair, TwinTailsHair, UpDo,
             SunHair, HeartHair, CloudHair, AngelHair, BlondeHair,
             GingerHair, GingerTwinTails, BlondeTwinTails, DagnyHair, AsymmetricalHair,
@@ -681,7 +843,7 @@ public class NorasWardrobe : MonoBehaviour
 
         SkinnedMeshRenderer[] allHairPreview =
         {
-            DefaultHairPreview, WorkHairPreview, WorkHairTwoPreview, CasualHairPreview,
+            LongBrownHairPreview, WorkHairPreview, WorkHairTwoPreview, CasualHairPreview,
             PyjamaHairPreview, DatingHairPreview, PapilioHairPreview, OutHairPreview,
             UpHairPreview, HomelessHairPreview, TwinTailsHairPreview, UpDoPreview,
             SunHairPreview, HeartHairPreview, CloudHairPreview, AngelHairPreview, BlondeHairPreview,
@@ -710,7 +872,7 @@ public class NorasWardrobe : MonoBehaviour
             ShittyTrainersShoes, FMBShoes, BlackBowFlatsShoes, WhiteBowFlatsShoes,
             BlackBootsShoes, BlackFMBShoes, PrimAndProperShoes, PinkBowFlatsShoes,
             WhiteFMBShoes, RedFMBShoes, HeelsShoes,
-            StraplessHeelsBlackShoes, StraplessHeelsRedShoes, StraplessHeelsPinkShoes, StraplessHeelsSilverShoes, ShuPlaceholder5Shoes
+            StraplessHeelsBlackShoes, StraplessHeelsRedShoes, StraplessHeelsPinkShoes, StraplessHeelsSilverShoes, WhiteBalletShoesShoes
         };
 
         foreach (var smr in allShoes)
@@ -734,7 +896,7 @@ public class NorasWardrobe : MonoBehaviour
             ShittyTrainersShoesPreview, FMBShoesPreview, BlackBowFlatsShoesPreview, WhiteBowFlatsShoesPreview,
             BlackBootsShoesPreview, BlackFMBShoesPreview, PrimAndProperShoesPreview, PinkBowFlatsShoesPreview,
             WhiteFMBShoesPreview, RedFMBShoesPreview, HeelsShoesPreview,
-            StraplessHeelsBlackShoesPreview, StraplessHeelsRedShoesPreview, StraplessHeelsPinkShoesPreview, StraplessHeelsSilverShoesPreview, ShuPlaceholder5ShoesPreview
+            StraplessHeelsBlackShoesPreview, StraplessHeelsRedShoesPreview, StraplessHeelsPinkShoesPreview, StraplessHeelsSilverShoesPreview, WhiteBalletShoesShoesPreview
         };
 
         foreach (var smr in allShoesPreview)
@@ -811,7 +973,7 @@ public class NorasWardrobe : MonoBehaviour
     
     private void HideAllHair()
     {
-        if (DefaultHair != null) { DefaultHair.enabled = false; }
+        if (LongBrownHair != null) { LongBrownHair.enabled = false; }
         if (WorkHair != null) { WorkHair.enabled = false; }
         if (WorkHairTwo != null) { WorkHairTwo.enabled = false; }
         if (CasualHair != null) { CasualHair.enabled = false; }
@@ -847,7 +1009,7 @@ public class NorasWardrobe : MonoBehaviour
 
     private void HideAllHairPreview()
     {
-        if (DefaultHairPreview != null) { DefaultHairPreview.enabled = false; }
+        if (LongBrownHairPreview != null) { LongBrownHairPreview.enabled = false; }
         if (WorkHairPreview != null) { WorkHairPreview.enabled = false; }
         if (WorkHairTwoPreview != null) { WorkHairTwoPreview.enabled = false; }
         if (CasualHairPreview != null) { CasualHairPreview.enabled = false; }
@@ -923,7 +1085,7 @@ public class NorasWardrobe : MonoBehaviour
 
         if (StraplessHeelsSilverShoes != null) { StraplessHeelsSilverShoes.enabled = false; }
 
-        if (ShuPlaceholder5Shoes != null) { ShuPlaceholder5Shoes.enabled = false; }
+        if (WhiteBalletShoesShoes != null) { WhiteBalletShoesShoes.enabled = false; }
     }
 
     private void HideAllShoesPreview()
@@ -968,7 +1130,7 @@ public class NorasWardrobe : MonoBehaviour
 
         if (StraplessHeelsSilverShoesPreview != null) { StraplessHeelsSilverShoesPreview.enabled = false; }
 
-        if (ShuPlaceholder5ShoesPreview != null) { ShuPlaceholder5ShoesPreview.enabled = false; }
+        if (WhiteBalletShoesShoesPreview != null) { WhiteBalletShoesShoesPreview.enabled = false; }
     }
     
     private void HideAllNecklaces()
@@ -1094,7 +1256,7 @@ public class NorasWardrobe : MonoBehaviour
         HideAllHair();
         switch (hair)
         {
-            case HairName.DefaultHair: if (DefaultHair != null) { DefaultHair.enabled = true; } break;
+            case HairName.LongBrownHair: if (LongBrownHair != null) { LongBrownHair.enabled = true; } break;
             case HairName.WorkHair: if (WorkHair != null) { WorkHair.enabled = true; } break;
             case HairName.WorkHairTwo: if (WorkHairTwo != null) { WorkHairTwo.enabled = true; } break;
             case HairName.CasualHair: if (CasualHair != null) { CasualHair.enabled = true; } break;
@@ -1134,7 +1296,7 @@ public class NorasWardrobe : MonoBehaviour
         HideAllHairPreview();
         switch (hair)
         {
-            case HairName.DefaultHair: if (DefaultHairPreview != null) { DefaultHairPreview.enabled = true; } break;
+            case HairName.LongBrownHair: if (LongBrownHairPreview != null) { LongBrownHairPreview.enabled = true; } break;
             case HairName.WorkHair: if (WorkHairPreview != null) { WorkHairPreview.enabled = true; } break;
             case HairName.WorkHairTwo: if (WorkHairTwoPreview != null) { WorkHairTwoPreview.enabled = true; } break;
             case HairName.CasualHair: if (CasualHairPreview != null) { CasualHairPreview.enabled = true; } break;
@@ -1255,8 +1417,8 @@ public class NorasWardrobe : MonoBehaviour
                 if (StraplessHeelsSilverShoes != null) { StraplessHeelsSilverShoes.enabled = true; }
 
                 break;
-            case ShoesName.ShuPlaceholder5:
-                if (ShuPlaceholder5Shoes != null) { ShuPlaceholder5Shoes.enabled = true; }
+            case ShoesName.WhiteBalletShoes:
+                if (WhiteBalletShoesShoes != null) { WhiteBalletShoesShoes.enabled = true; }
 
                 break;
             case ShoesName.None:
@@ -1310,7 +1472,7 @@ public class NorasWardrobe : MonoBehaviour
 
             break; case ShoesName.StraplessHeelsSilver: if (StraplessHeelsSilverShoesPreview != null) { StraplessHeelsSilverShoesPreview.enabled = true; }
 
-            break; case ShoesName.ShuPlaceholder5: if (ShuPlaceholder5ShoesPreview != null) { ShuPlaceholder5ShoesPreview.enabled = true; }
+            break; case ShoesName.WhiteBalletShoes: if (WhiteBalletShoesShoesPreview != null) { WhiteBalletShoesShoesPreview.enabled = true; }
 
             break;
         }
@@ -1744,7 +1906,7 @@ public class NorasWardrobe : MonoBehaviour
     
     private HairName GetHairForOutfit(OutfitName outfit)
     {
-        return GetOutfit(outfit)?.Hair ?? HairName.DefaultHair;
+        return GetOutfit(outfit)?.Hair ?? HairName.LongBrownHair;
     }
 
     private ShoesName GetShoesForOutfit(OutfitName outfit)
@@ -1989,12 +2151,31 @@ public class NorasWardrobe : MonoBehaviour
         SetVice(GetViceForOutfit(outfit));
         ApplyBodyColors(outfit);
 
+        if (data.outfitType != OutfitType.Pyjamas)
+        {
+            PersistCurrentOutfit(outfit);
+        }
+
+
         Debug.Log("outfit name passed: "+outfit);
         Debug.Log("wardrobe count when asked: "+_outfitLookup.Count);
+        string OutfitDebugText =
+            "Title: " + data.outfitTitle +
+            "\n<size=11> </size>\nOID: " + (int)data.thisOutfit + "\nEnum: " + data.thisOutfit + 
+            "\n<size=11> </size>\nType: " + data.outfitType +
+            "\n<size=11> </size>\nCluster Band: " + data.outfitBand +
+            "\n<size=11> </size>\nSpawnable: " + data.SpawnAs +
+            "\n<size=11> </size>\nDeleted: " + data.MarkedForDeletion +
+            "\n<size=11> </size>\nBurned: " + IsOutfitBurned(outfit) +
+            "\n<size=11> </size>\nHair: " + data.Hair +
+            "\n<size=11> </size>\nShoes: " + data.Shoes +
+            "\n<size=11> </size>\nNecklace: " + data.Necklace +
+            "\n<size=11> </size>\nGlasses: " + data.Glasses +
+            "\n<size=11> </size>\nBody: " + data.Body +
+            "\n<size=11> </size>\nDescription: " + data.OutfitDescription;
 
-        string OutfitDebugText = "Title: "+data.outfitTitle + "\nOID: " + data.thisOutfit+"["+(int)data.thisOutfit+"]\nMarked Deleted: "+data.MarkedForDeletion;
-        
         EventManager.OutfitWasChanged(OutfitDebugText);
+        
     }
     
     public void SetMainOutfitPreview(OutfitName outfit)
@@ -2037,7 +2218,7 @@ public class NorasWardrobe : MonoBehaviour
     {
         ClearOutfitMeshes();
         currentOutfit = OutfitName.None;
-        SetHair(HairName.DefaultHair);
+        SetHair(HairName.LongBrownHair);
         HideAllShoes();
         HideAllNecklaces();
         HideAllGlasses();
@@ -2124,7 +2305,7 @@ public class NorasWardrobe : MonoBehaviour
     }
 
 
-    public void SetRandomOutfitOfTypeAndStage(OutfitType type, OutfitStage outfitStage = OutfitStage.StageOne)
+    public void SetRandomOutfitOfTypeAndBand(OutfitType type, OutfitBand outfitBand = OutfitBand.A)
     {
         OutfitName[] pool;
 
@@ -2325,10 +2506,12 @@ public class NorasWardrobeEditor : Editor
     private enum OutfitFilter
     {
         All,
-        StageOne,
-        StageTwo,
-        StageThree,
-        StageSpecial,
+        BandA,
+        BandB,
+        BandC,
+        BandD,
+        BandE,
+        BandF,
         TypeWork,
         TypeMain,
         TypePyjamas,
@@ -2377,10 +2560,12 @@ public class NorasWardrobeEditor : Editor
         switch (filter)
         {
             case OutfitFilter.All: return "All";
-            case OutfitFilter.StageOne: return "Only Stage: One";
-            case OutfitFilter.StageTwo: return "Only Stage: Two";
-            case OutfitFilter.StageThree: return "Only Stage: Three";
-            case OutfitFilter.StageSpecial: return "Only Stage: Special";
+            case OutfitFilter.BandA: return "Only Band: A";
+            case OutfitFilter.BandB: return "Only Band: B";
+            case OutfitFilter.BandC: return "Only Band: C";
+            case OutfitFilter.BandD: return "Only Band: D";
+            case OutfitFilter.BandE: return "Only Band: E";
+            case OutfitFilter.BandF: return "Only Band: F";
             case OutfitFilter.TypeWork: return "Only Type: Work";
             case OutfitFilter.TypeMain: return "Only Type: Main";
             case OutfitFilter.TypePyjamas: return "Only Type: Pyjamas";
@@ -2398,10 +2583,12 @@ public class NorasWardrobeEditor : Editor
     {
         switch (filter)
         {
-            case OutfitFilter.StageOne: return o => o.outfitStage == OutfitStage.StageOne;
-            case OutfitFilter.StageTwo: return o => o.outfitStage == OutfitStage.StageTwo;
-            case OutfitFilter.StageThree: return o => o.outfitStage == OutfitStage.StageThree;
-            case OutfitFilter.StageSpecial: return o => o.outfitStage == OutfitStage.Special;
+            case OutfitFilter.BandA: return o => o.outfitBand == OutfitBand.A;
+            case OutfitFilter.BandB: return o => o.outfitBand == OutfitBand.B;
+            case OutfitFilter.BandC: return o => o.outfitBand == OutfitBand.C;
+            case OutfitFilter.BandD: return o => o.outfitBand == OutfitBand.D;
+            case OutfitFilter.BandE: return o => o.outfitBand == OutfitBand.E;
+            case OutfitFilter.BandF: return o => o.outfitBand == OutfitBand.F;
             case OutfitFilter.TypeWork: return o => o.outfitType == OutfitType.Work;
             case OutfitFilter.TypeMain: return o => o.outfitType == OutfitType.Main;
             case OutfitFilter.TypePyjamas: return o => o.outfitType == OutfitType.Pyjamas;
@@ -2430,10 +2617,12 @@ public class NorasWardrobeEditor : Editor
         {
             GenericMenu menu = new GenericMenu();
             AddFilterMenuItem(menu, OutfitFilter.All);
-            AddFilterMenuItem(menu, OutfitFilter.StageOne);
-            AddFilterMenuItem(menu, OutfitFilter.StageTwo);
-            AddFilterMenuItem(menu, OutfitFilter.StageThree);
-            AddFilterMenuItem(menu, OutfitFilter.StageSpecial);
+            AddFilterMenuItem(menu, OutfitFilter.BandA);
+            AddFilterMenuItem(menu, OutfitFilter.BandB);
+            AddFilterMenuItem(menu, OutfitFilter.BandC);
+            AddFilterMenuItem(menu, OutfitFilter.BandD);
+            AddFilterMenuItem(menu, OutfitFilter.BandE);
+            AddFilterMenuItem(menu, OutfitFilter.BandF);
             menu.AddSeparator("");
             AddFilterMenuItem(menu, OutfitFilter.TypeWork);
             AddFilterMenuItem(menu, OutfitFilter.TypeMain);
@@ -2676,7 +2865,7 @@ public class NorasWardrobeEditor : Editor
             ("StraplessHeelsPink", () => me.SetShoes(ShoesName.StraplessHeelsPink)),
             ("StraplessHeelsSilver", () => me.SetShoes(ShoesName.StraplessHeelsSilver)));
         DrawButtonRow(me, clearAllStyle,
-            ("ShuPlaceholder5", () => me.SetShoes(ShoesName.ShuPlaceholder5)));
+            ("WhiteBalletShoes", () => me.SetShoes(ShoesName.WhiteBalletShoes)));
         DrawButtonRow(me, clearAllStyle, ("None", () => me.SetShoes(ShoesName.None)));
 
         
@@ -2783,7 +2972,7 @@ public class NorasWardrobeEditor : Editor
 
         EditorGUILayout.LabelField("Hair", EditorStyles.boldLabel);
         DrawButtonRow(me, clearAllStyle,
-            ("Default Hair", () => me.SetHair(HairName.DefaultHair)),
+            ("Default Hair", () => me.SetHair(HairName.LongBrownHair)),
             ("Work Hair", () => me.SetHair(HairName.WorkHair)),
             ("Work Hair Two", () => me.SetHair(HairName.WorkHairTwo)));
         DrawButtonRow(me, clearAllStyle,
@@ -2859,14 +3048,40 @@ public class NorasWardrobeEditor : Editor
         if (!string.IsNullOrEmpty(_outfitSearchText))
         {
             string query = _outfitSearchText.ToLowerInvariant().Trim();
-            bool queryIsNumeric = int.TryParse(query, out int numericQuery);
 
-            List<OutfitName> matches = System.Enum.GetValues(typeof(OutfitName))
-                .Cast<OutfitName>()
-                .Where(o => o != OutfitName.None &&
-                    (o.ToString().ToLowerInvariant().Contains(query) ||
-                     (queryIsNumeric && (int)o == numericQuery)))
-                .ToList();
+            OutfitBand? bandQuery = null;
+
+            if (query.StartsWith("band") && query.Substring(4).Trim().Length == 1)
+            {
+                string bandLetter = query.Substring(4).Trim();
+
+                foreach (OutfitBand candidate in System.Enum.GetValues(typeof(OutfitBand)))
+                {
+                    if (candidate.ToString().ToLowerInvariant() == bandLetter) { bandQuery = candidate; }
+                }
+            }
+
+            List<OutfitName> matches;
+
+            if (bandQuery.HasValue)
+            {
+                matches = (me.Outfits ?? new List<Outfit>())
+                    .Where(o => o != null && o.thisOutfit != OutfitName.None && o.outfitBand == bandQuery.Value)
+                    .Select(o => o.thisOutfit)
+                    .Distinct()
+                    .ToList();
+            }
+            else
+            {
+                bool queryIsNumeric = int.TryParse(query, out int numericQuery);
+
+                matches = System.Enum.GetValues(typeof(OutfitName))
+                    .Cast<OutfitName>()
+                    .Where(o => o != OutfitName.None &&
+                        (o.ToString().ToLowerInvariant().Contains(query) ||
+                         (queryIsNumeric && (int)o == numericQuery)))
+                    .ToList();
+            }
 
             EditorGUILayout.BeginVertical(GUI.skin.box);
 
@@ -2917,19 +3132,24 @@ public class NorasWardrobeEditor : Editor
         return outfits.Count(o => o.SpawnAs && !o.MarkedForDeletion && (type == null || o.outfitType == type));
     }
 
-    private static int CountByStage(List<Outfit> outfits, OutfitStage stage)
+    private static int CountByBand(List<Outfit> outfits, OutfitBand band)
     {
-        return outfits.Count(o => o.outfitStage == stage && !o.MarkedForDeletion);
+        return outfits.Count(o => o.outfitBand == band && !o.MarkedForDeletion);
     }
 
-    private static int CountTotalByStage(List<Outfit> outfits, OutfitStage stage)
+    private static int CountTotalByBand(List<Outfit> outfits, OutfitBand band)
     {
-        return outfits.Count(o => o.outfitStage == stage);
+        return outfits.Count(o => o.outfitBand == band);
     }
 
-    private static int CountMarkedByStage(List<Outfit> outfits, OutfitStage stage)
+    private static int CountMarkedByBand(List<Outfit> outfits, OutfitBand band)
     {
-        return outfits.Count(o => o.outfitStage == stage && o.MarkedForDeletion);
+        return outfits.Count(o => o.outfitBand == band && o.MarkedForDeletion);
+    }
+
+    private static int CountSpawnableByBand(List<Outfit> outfits, OutfitBand band)
+    {
+        return outfits.Count(o => o.outfitBand == band && o.SpawnAs && !o.MarkedForDeletion);
     }
 
     private static int CountMarkedForDeletion(List<Outfit> outfits)
@@ -2958,26 +3178,19 @@ public class NorasWardrobeEditor : Editor
             EditorGUILayout.LabelField($"{count} {type}, of which {(canSpawn == 0 ? "none" : $"{canSpawn}")} are spawnable.", statStyle);
         }
 
-        //
-        
         EditorGUILayout.Space();
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField("Outfits by stage:", titleStyle);
+        EditorGUILayout.LabelField("Outfits by band:", titleStyle);
         EditorGUILayout.Space();
 
-        int stageOneTotal = CountTotalByStage(outfits, OutfitStage.StageOne);
-        int stageOneMarked = CountMarkedByStage(outfits, OutfitStage.StageOne);
-        EditorGUILayout.LabelField($"{stageOneTotal - stageOneMarked} Outfits for Stage One ({stageOneTotal} - {stageOneMarked} Marked for deletion)", statStyle);
-
-        int stageTwoTotal = CountTotalByStage(outfits, OutfitStage.StageTwo);
-        int stageTwoMarked = CountMarkedByStage(outfits, OutfitStage.StageTwo);
-        EditorGUILayout.LabelField($"{stageTwoTotal - stageTwoMarked} Outfits for Stage Two ({stageTwoTotal} - {stageTwoMarked} Marked for deletion)", statStyle);
-
-        int stageThreeTotal = CountTotalByStage(outfits, OutfitStage.StageThree);
-        int stageThreeMarked = CountMarkedByStage(outfits, OutfitStage.StageThree);
-        EditorGUILayout.LabelField($"{stageThreeTotal - stageThreeMarked} Outfits for Stage Three ({stageThreeTotal} - {stageThreeMarked} Marked for deletion)", statStyle);
-
-        EditorGUILayout.LabelField($"{CountTotalByStage(outfits, OutfitStage.Special)} Outfits excluded from Staging", statStyle);
+        foreach (OutfitBand band in System.Enum.GetValues(typeof(OutfitBand)))
+        {
+            int bandTotal = CountTotalByBand(outfits, band);
+            int bandMarked = CountMarkedByBand(outfits, band);
+            int bandSpawnable = CountSpawnableByBand(outfits, band);
+            string emptyWarning = bandSpawnable == 0 ? " - EMPTY, skipped when spawning" : string.Empty;
+            EditorGUILayout.LabelField($"{bandTotal - bandMarked} Outfits for Band {band} ({bandTotal} - {bandMarked} Marked for deletion), {bandSpawnable} spawnable{emptyWarning}", statStyle);
+        }
 
         EditorGUILayout.Space();
         EditorGUILayout.LabelField($"{markedForDeletionCount} Outfits Marked For Deletion", statStyle);
@@ -3000,8 +3213,6 @@ public class NorasWardrobeEditor : Editor
         {
             EditorGUIUtility.systemCopyBuffer = me.currentOutfit.ToString();
         }
-
-        //
         
         
         EditorGUILayout.EndHorizontal();
@@ -3132,7 +3343,7 @@ public class NorasWardrobeEditor : Editor
 
 public enum HairName
 {
-    DefaultHair,
+    LongBrownHair,
     WorkHair,
     WorkHairTwo,
     CasualHair,
@@ -3189,7 +3400,7 @@ public enum ShoesName
     StraplessHeelsRed,
     StraplessHeelsPink,
     StraplessHeelsSilver,
-    ShuPlaceholder5,
+    WhiteBalletShoes,
     None
 }
 
@@ -3318,11 +3529,14 @@ public enum ViceName
     VicePlaceholder5
 }
 
-public enum OutfitStage {
-    StageOne,
-    StageTwo,
-    StageThree,
-    Special
+public enum OutfitBand
+{
+    A,
+    B,
+    C,
+    D,
+    E,
+    F
 }
 
 public enum OutfitType
@@ -3671,7 +3885,9 @@ public enum OutfitName
     Maggie,
     ElegantDressTwo,
     AsymRuffleTopAndPleatedSkirt,
-    TinyTopAndShorts
-    
-    
+    TinyTopAndShorts,
+    FlickedBlousseAndSkirt,
+    CollaredShirtCardiAndSkirt,
+    NightShirt,
+    LuckyDress
 }

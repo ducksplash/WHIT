@@ -719,7 +719,7 @@ public class DialogueManager : MonoBehaviour
     {
         try
         {
-            await StoredPrefs.WhenLoadedAsync();
+            await StoredPrefs.Instance.WhenLoadedAsync();
             if (StoredPrefs.Instance != null)
                 LoadWhatYouSee();
             else

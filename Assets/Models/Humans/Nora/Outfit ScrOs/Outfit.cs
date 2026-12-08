@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 #if UNITY_EDITOR
 using UnityEditor.SceneManagement;
 using UnityEditor;
@@ -12,8 +13,12 @@ public class Outfit : ScriptableObject
     [Header("Details")]
     public OutfitName thisOutfit;
     public OutfitType outfitType;
-    public OutfitStage outfitStage = OutfitStage.StageOne;
+    [FormerlySerializedAs("outfitStage")]
+    public OutfitBand outfitBand = OutfitBand.A;
     public string outfitTitle;
+
+    [TextArea(3, 10)]
+    public string OutfitDescription;
     
     public bool SpawnAs = true;
     public bool Jiggle;
@@ -22,7 +27,7 @@ public class Outfit : ScriptableObject
     public List<GameObject> OutfitPrefabs;
     public Color lipsColor = new Color(0.95f, 0.6f, 0.7f);
     public Color nailsColor = new Color(0.9f, 0.7f, 0.8f);
-    public HairName Hair = HairName.DefaultHair;
+    public HairName Hair = HairName.LongBrownHair;
     public ShoesName Shoes = ShoesName.WorkFlats;
     public NecklaceName Necklace = NecklaceName.None;
     public GlassesName Glasses = GlassesName.None;
@@ -87,7 +92,7 @@ public class OutfitEditor : Editor
         DrawStat("Title:", outfit.outfitTitle, statsFieldStyle);
         DrawStat("Outfit ID:", "#"+(int)outfit.thisOutfit + " [" + outfit.thisOutfit.ToString() + "]", statsFieldStyle);
         DrawStat("Type:", outfit.outfitType.ToString(), statsFieldStyle);
-        DrawStat("Stage:", outfit.outfitStage.ToString(), statsFieldStyle);
+        DrawStat("Band:", outfit.outfitBand.ToString(), statsFieldStyle);
         DrawStat("Spawnable:", outfit.SpawnAs.ToString(), statsFieldStyle);
         DrawStat("Jiggle:", outfit.Jiggle.ToString(), statsFieldStyle);
         DrawStat("Marked For Deletion:", outfit.MarkedForDeletion.ToString(), statsFieldStyle);

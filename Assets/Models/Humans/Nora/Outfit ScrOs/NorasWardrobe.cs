@@ -3536,7 +3536,9 @@ public enum OutfitBand
     C,
     D,
     E,
-    F
+    F,
+    G,
+    H
 }
 
 public enum OutfitType

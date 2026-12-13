@@ -74,7 +74,7 @@ public static class EventManager
     
     public static event Action<SteamAchievements> OnUnlockAchievement = (SteamAchievements) => { };
     
-    public static event Action<string> OnOutfitWasChanged = (OutfitName) => { };
+    public static event Action<string, bool> OnOutfitWasChanged = (OutfitName, isDeleted) => { };
     
     public static void UnlockAchievement(SteamAchievements thisCheevo)
     {
@@ -136,9 +136,9 @@ public static class EventManager
 
 
 
-    public static void OutfitWasChanged(string OutfitName)
+    public static void OutfitWasChanged(string OutfitName, bool isDeleted = false)
     {
-        OnOutfitWasChanged.Invoke(OutfitName);
+        OnOutfitWasChanged.Invoke(OutfitName, isDeleted);
     }
 
 

@@ -89,7 +89,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer ChokerPreview;
     public SkinnedMeshRenderer WhiteLaceChokerPreview;
     public SkinnedMeshRenderer BlackLaceChokerPreview;
-    public SkinnedMeshRenderer ChokerPlaceholder3Preview;
+    public SkinnedMeshRenderer JezebelleChokerPreview;
     public SkinnedMeshRenderer ChokerPlaceholder4Preview;
     public SkinnedMeshRenderer ChokerPlaceholder5Preview;
     public SkinnedMeshRenderer CigarettePreview;
@@ -248,7 +248,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer Choker;
     public SkinnedMeshRenderer WhiteLaceChoker;
     public SkinnedMeshRenderer BlackLaceChoker;
-    public SkinnedMeshRenderer ChokerPlaceholder3;
+    public SkinnedMeshRenderer JezebelleChoker;
     public SkinnedMeshRenderer ChokerPlaceholder4;
     public SkinnedMeshRenderer ChokerPlaceholder5;
     public SkinnedMeshRenderer Cigarette;
@@ -1809,7 +1809,7 @@ public class NorasWardrobe : MonoBehaviour
         if (Choker != null) { Choker.enabled = false; }
         if (WhiteLaceChoker != null) { WhiteLaceChoker.enabled = false; }
         if (BlackLaceChoker != null) { BlackLaceChoker.enabled = false; }
-        if (ChokerPlaceholder3 != null) { ChokerPlaceholder3.enabled = false; }
+        if (JezebelleChoker != null) { JezebelleChoker.enabled = false; }
         if (ChokerPlaceholder4 != null) { ChokerPlaceholder4.enabled = false; }
         if (ChokerPlaceholder5 != null) { ChokerPlaceholder5.enabled = false; }
     }
@@ -1819,7 +1819,7 @@ public class NorasWardrobe : MonoBehaviour
         if (ChokerPreview != null) { ChokerPreview.enabled = false; }
         if (WhiteLaceChokerPreview != null) { WhiteLaceChokerPreview.enabled = false; }
         if (BlackLaceChokerPreview != null) { BlackLaceChokerPreview.enabled = false; }
-        if (ChokerPlaceholder3Preview != null) { ChokerPlaceholder3Preview.enabled = false; }
+        if (JezebelleChokerPreview != null) { JezebelleChokerPreview.enabled = false; }
         if (ChokerPlaceholder4Preview != null) { ChokerPlaceholder4Preview.enabled = false; }
         if (ChokerPlaceholder5Preview != null) { ChokerPlaceholder5Preview.enabled = false; }
     }
@@ -1832,7 +1832,7 @@ public class NorasWardrobe : MonoBehaviour
             case ChokerAccessoryName.Choker: if (Choker != null) { Choker.enabled = true; } break;
             case ChokerAccessoryName.WhiteLaceChoker: if (WhiteLaceChoker != null) { WhiteLaceChoker.enabled = true; } break;
             case ChokerAccessoryName.BlackLaceChoker: if (BlackLaceChoker != null) { BlackLaceChoker.enabled = true; } break;
-            case ChokerAccessoryName.ChokerPlaceholder3: if (ChokerPlaceholder3 != null) { ChokerPlaceholder3.enabled = true; } break;
+            case ChokerAccessoryName.JezebelleChoker: if (JezebelleChoker != null) { JezebelleChoker.enabled = true; } break;
             case ChokerAccessoryName.ChokerPlaceholder4: if (ChokerPlaceholder4 != null) { ChokerPlaceholder4.enabled = true; } break;
             case ChokerAccessoryName.ChokerPlaceholder5: if (ChokerPlaceholder5 != null) { ChokerPlaceholder5.enabled = true; } break;
             case ChokerAccessoryName.None: break;
@@ -1847,7 +1847,7 @@ public class NorasWardrobe : MonoBehaviour
             case ChokerAccessoryName.Choker: if (ChokerPreview != null) { ChokerPreview.enabled = true; } break;
             case ChokerAccessoryName.WhiteLaceChoker: if (WhiteLaceChokerPreview != null) { WhiteLaceChokerPreview.enabled = true; } break;
             case ChokerAccessoryName.BlackLaceChoker: if (BlackLaceChokerPreview != null) { BlackLaceChokerPreview.enabled = true; } break;
-            case ChokerAccessoryName.ChokerPlaceholder3: if (ChokerPlaceholder3Preview != null) { ChokerPlaceholder3Preview.enabled = true; } break;
+            case ChokerAccessoryName.JezebelleChoker: if (JezebelleChokerPreview != null) { JezebelleChokerPreview.enabled = true; } break;
             case ChokerAccessoryName.ChokerPlaceholder4: if (ChokerPlaceholder4Preview != null) { ChokerPlaceholder4Preview.enabled = true; } break;
             case ChokerAccessoryName.ChokerPlaceholder5: if (ChokerPlaceholder5Preview != null) { ChokerPlaceholder5Preview.enabled = true; } break;
             case ChokerAccessoryName.None: break;
@@ -2164,9 +2164,9 @@ public class NorasWardrobe : MonoBehaviour
             "\n<size=11> </size>\nOID: " + (int)data.thisOutfit + "\nEnum: " + data.thisOutfit + 
             "\n<size=11> </size>\nType: " + data.outfitType +
             "\n<size=11> </size>\nCluster Band: " + data.outfitBand +
-            "\n<size=11> </size>\nSpawnable: " + data.SpawnAs +
-            "\n<size=11> </size>\nDeleted: " + data.MarkedForDeletion +
-            "\n<size=11> </size>\nBurned: " + IsOutfitBurned(outfit) +
+            "\n<size=11> </size>\nSpawnable: " + (data.SpawnAs ? "<b>True</b>" : "False") +
+            "\n<size=11> </size>\nDeleted: " + (data.MarkedForDeletion ? "<b>True</b>" : "False") +
+            "\n<size=11> </size>\nBurned: " + (IsOutfitBurned(outfit) ? "<b>True</b>" : "False") +
             "\n<size=11> </size>\nHair: " + data.Hair +
             "\n<size=11> </size>\nShoes: " + data.Shoes +
             "\n<size=11> </size>\nNecklace: " + data.Necklace +
@@ -2174,7 +2174,7 @@ public class NorasWardrobe : MonoBehaviour
             "\n<size=11> </size>\nBody: " + data.Body +
             "\n<size=11> </size>\nDescription: " + data.OutfitDescription;
 
-        EventManager.OutfitWasChanged(OutfitDebugText);
+        EventManager.OutfitWasChanged(OutfitDebugText, data.MarkedForDeletion);
         
     }
     
@@ -2813,7 +2813,7 @@ public class NorasWardrobeEditor : Editor
             ("WhiteLaceChoker", () => me.SetChoker(ChokerAccessoryName.WhiteLaceChoker)),
             ("BlackLaceChoker", () => me.SetChoker(ChokerAccessoryName.BlackLaceChoker)));
         DrawButtonRow(me, clearAllStyle,
-            ("ChokerPlaceholder3", () => me.SetChoker(ChokerAccessoryName.ChokerPlaceholder3)),
+            ("JezebelleChoker", () => me.SetChoker(ChokerAccessoryName.JezebelleChoker)),
             ("ChokerPlaceholder4", () => me.SetChoker(ChokerAccessoryName.ChokerPlaceholder4)),
             ("ChokerPlaceholder5", () => me.SetChoker(ChokerAccessoryName.ChokerPlaceholder5)));
         DrawButtonRow(me, clearAllStyle, ("None", () => me.SetChoker(ChokerAccessoryName.None)));
@@ -3513,7 +3513,7 @@ public enum ChokerAccessoryName
     Choker,
     WhiteLaceChoker,
     BlackLaceChoker,
-    ChokerPlaceholder3,
+    JezebelleChoker,
     ChokerPlaceholder4,
     ChokerPlaceholder5
 }
@@ -3538,7 +3538,8 @@ public enum OutfitBand
     E,
     F,
     G,
-    H
+    H,
+    Unbanded
 }
 
 public enum OutfitType
@@ -3566,8 +3567,8 @@ public enum OutfitName
     Housecoat,
     Nightie,
     RisqueNightie,
-    Date1,
-    Date2,
+    Rinoa,
+    FirstDate,
     Domme,
     HalterSkirter,
     GreyCheckHalterDress,

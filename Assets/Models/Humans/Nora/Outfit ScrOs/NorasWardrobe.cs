@@ -2512,6 +2512,9 @@ public class NorasWardrobeEditor : Editor
         BandD,
         BandE,
         BandF,
+        BandG,
+        BandH,
+        Unbanded,
         TypeWork,
         TypeMain,
         TypePyjamas,
@@ -2566,6 +2569,9 @@ public class NorasWardrobeEditor : Editor
             case OutfitFilter.BandD: return "Only Band: D";
             case OutfitFilter.BandE: return "Only Band: E";
             case OutfitFilter.BandF: return "Only Band: F";
+            case OutfitFilter.BandG: return "Only Band: G";
+            case OutfitFilter.BandH: return "Only Band: H";
+            case OutfitFilter.Unbanded: return "Only Unbanded";
             case OutfitFilter.TypeWork: return "Only Type: Work";
             case OutfitFilter.TypeMain: return "Only Type: Main";
             case OutfitFilter.TypePyjamas: return "Only Type: Pyjamas";
@@ -2589,6 +2595,9 @@ public class NorasWardrobeEditor : Editor
             case OutfitFilter.BandD: return o => o.outfitBand == OutfitBand.D;
             case OutfitFilter.BandE: return o => o.outfitBand == OutfitBand.E;
             case OutfitFilter.BandF: return o => o.outfitBand == OutfitBand.F;
+            case OutfitFilter.BandG: return o => o.outfitBand == OutfitBand.G;
+            case OutfitFilter.BandH: return o => o.outfitBand == OutfitBand.H;
+            case OutfitFilter.Unbanded: return o => o.outfitBand == OutfitBand.Unbanded;
             case OutfitFilter.TypeWork: return o => o.outfitType == OutfitType.Work;
             case OutfitFilter.TypeMain: return o => o.outfitType == OutfitType.Main;
             case OutfitFilter.TypePyjamas: return o => o.outfitType == OutfitType.Pyjamas;
@@ -2623,6 +2632,9 @@ public class NorasWardrobeEditor : Editor
             AddFilterMenuItem(menu, OutfitFilter.BandD);
             AddFilterMenuItem(menu, OutfitFilter.BandE);
             AddFilterMenuItem(menu, OutfitFilter.BandF);
+            AddFilterMenuItem(menu, OutfitFilter.BandG);
+            AddFilterMenuItem(menu, OutfitFilter.BandH);
+            AddFilterMenuItem(menu, OutfitFilter.Unbanded);
             menu.AddSeparator("");
             AddFilterMenuItem(menu, OutfitFilter.TypeWork);
             AddFilterMenuItem(menu, OutfitFilter.TypeMain);
@@ -3834,7 +3846,7 @@ public enum OutfitName
     HoodieAndPleatedSkirt,
     CollaredTopAndPants,
     DanceClass,
-    Teacher,
+    LongFloweryDress,
     ClingyTopAndPleatedSkirt,
     SkateClass,
     StylishJacketAndShortSkirt,

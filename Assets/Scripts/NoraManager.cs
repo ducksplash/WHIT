@@ -20,6 +20,7 @@ public class NoraManager : MonoBehaviour
     public bool IsDead;
     public bool DebugLogging = true;
     public List<Deaths> DeathTexts = new List<Deaths>();
+    public PlayerStatus PlayerStatus;
 
     private void Start()
     {
@@ -130,6 +131,11 @@ public class NoraManager : MonoBehaviour
     public void KillPlayer(Death causeOfDeath)
     {
         if (GameMaster.Instance.PLAYERBUSY) return;
+        if (GameMaster.Instance.PauseManager.IsPaused)
+        {
+            GameMaster.Instance.PauseManager.UnpauseGame();
+        }
+        
         if (IsDead) return;
 
         GameMaster.Instance.NoraManager.IsDead = true;
@@ -164,7 +170,7 @@ public class NoraManager : MonoBehaviour
     {
         NorasWardrobe wardrobe = GameMaster.Instance.NorasWardrobe;
 
-        int diedTimes = Player.Instance != null ? Player.Instance.PlayerStatus.NumberOfDeaths : 0;
+        int diedTimes = Player.Instance != null ? GameMaster.Instance.NoraManager.PlayerStatus.NumberOfDeaths : 0;
 
         Log($"SetNorasOutfit: deaths={diedTimes}, outfit before={wardrobe.currentOutfit}, StoredPrefs ready={StoredPrefs.Instance != null && StoredPrefs.Instance.IsReady}");
 
@@ -265,5 +271,27 @@ public enum Death
     Stabbed,
     Beaten,
     Sawn,
-    Vanished
+    Vanished,
+    DeathPlaceholder1,
+    DeathPlaceholder2,
+    DeathPlaceholder3,
+    DeathPlaceholder4,
+    DeathPlaceholder5,
+    DeathPlaceholder6,
+    DeathPlaceholder7,
+    DeathPlaceholder8,
+    DeathPlaceholder9,
+    DeathPlaceholder10,
+    DeathPlaceholder11,
+    DeathPlaceholder12,
+    DeathPlaceholder13,
+    DeathPlaceholder14,
+    DeathPlaceholder15,
+    DeathPlaceholder16,
+    DeathPlaceholder17,
+    DeathPlaceholder18,
+    DeathPlaceholder19,
+    DeathPlaceholder20,
+    DeathPlaceholder21,
+    Simulated
 }

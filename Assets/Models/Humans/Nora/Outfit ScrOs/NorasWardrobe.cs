@@ -1,3 +1,4 @@
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -8,10 +9,13 @@ using Random = UnityEngine.Random;
 using UnityEditor;
 #endif
 
+
 public class NorasWardrobe : MonoBehaviour
 {
     [Header("Settings")] 
     public bool DebugMode;
+
+    public bool FilterUnbandedAndUnspawnFromPrevNext;
     public bool UnressedOnLoad;
     public bool PreviewEnabled;
 
@@ -44,8 +48,8 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer PaleBodyPreview;
     public SkinnedMeshRenderer PaleHeelsBodyPreview;
     public SkinnedMeshRenderer PapilioBodyForHeelsBodyPreview;
-    public SkinnedMeshRenderer BodPlaceholder2BodyPreview;
-    public SkinnedMeshRenderer BodPlaceholder3BodyPreview;
+    public SkinnedMeshRenderer DemonBodyBodyPreview;
+    public SkinnedMeshRenderer DemonBodyForHeelsBodyPreview;
     public SkinnedMeshRenderer BodPlaceholder4BodyPreview;
     public SkinnedMeshRenderer BodPlaceholder5BodyPreview;
     public SkinnedMeshRenderer BodPlaceholder6BodyPreview;
@@ -62,7 +66,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer ButterflyEyesPreview;
     public SkinnedMeshRenderer CloudEyesPreview;
     public SkinnedMeshRenderer InvisibleEyesPreview;
-    public SkinnedMeshRenderer EyPlaceholder1EyesPreview;
+    public SkinnedMeshRenderer DemonEyesEyesPreview;
     public SkinnedMeshRenderer EyPlaceholder2EyesPreview;
     public SkinnedMeshRenderer EyPlaceholder3EyesPreview;
     public SkinnedMeshRenderer EyPlaceholder4EyesPreview;
@@ -149,7 +153,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer BitchyBobPreview;
     public SkinnedMeshRenderer LongPlaittedHairPreview;
     public SkinnedMeshRenderer SweetBobPreview;
-    public SkinnedMeshRenderer HaPlaceholder4Preview;
+    public SkinnedMeshRenderer DemonHairPreview;
     public SkinnedMeshRenderer HaPlaceholder5Preview;
     public SkinnedMeshRenderer HaPlaceholder6Preview;
     public SkinnedMeshRenderer HaPlaceholder7Preview;
@@ -162,7 +166,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer PearlsNecklacePreview;
     public SkinnedMeshRenderer CrossNecklacePreview;
     public SkinnedMeshRenderer HeartNecklacePreview;
-    public SkinnedMeshRenderer LaceChokerNecklacePreview;
+    public SkinnedMeshRenderer AngelNecklacePreview;
     public SkinnedMeshRenderer CasualChokerNecklacePreview;
     public SkinnedMeshRenderer StarNecklacePreview;
     public SkinnedMeshRenderer AnkhNecklacePreview;
@@ -203,8 +207,8 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer PaleBody;
     public SkinnedMeshRenderer PaleHeelsBody;
     public SkinnedMeshRenderer PapilioBodyForHeelsBody;
-    public SkinnedMeshRenderer BodPlaceholder2Body;
-    public SkinnedMeshRenderer BodPlaceholder3Body;
+    public SkinnedMeshRenderer DemonBodyBody;
+    public SkinnedMeshRenderer DemonBodyForHeelsBody;
     public SkinnedMeshRenderer BodPlaceholder4Body;
     public SkinnedMeshRenderer BodPlaceholder5Body;
     public SkinnedMeshRenderer BodPlaceholder6Body;
@@ -221,7 +225,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer ButterflyEyes;
     public SkinnedMeshRenderer CloudEyes;
     public SkinnedMeshRenderer InvisibleEyes;
-    public SkinnedMeshRenderer EyPlaceholder1Eyes;
+    public SkinnedMeshRenderer DemonEyesEyes;
     public SkinnedMeshRenderer EyPlaceholder2Eyes;
     public SkinnedMeshRenderer EyPlaceholder3Eyes;
     public SkinnedMeshRenderer EyPlaceholder4Eyes;
@@ -308,7 +312,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer BitchyBob;
     public SkinnedMeshRenderer LongPlaittedHair;
     public SkinnedMeshRenderer SweetBob;
-    public SkinnedMeshRenderer HaPlaceholder4;
+    public SkinnedMeshRenderer DemonHair;
     public SkinnedMeshRenderer HaPlaceholder5;
     public SkinnedMeshRenderer HaPlaceholder6;
     public SkinnedMeshRenderer HaPlaceholder7;
@@ -320,7 +324,7 @@ public class NorasWardrobe : MonoBehaviour
     public SkinnedMeshRenderer PearlsNecklace;
     public SkinnedMeshRenderer CrossNecklace;
     public SkinnedMeshRenderer HeartNecklace;
-    public SkinnedMeshRenderer LaceChokerNecklace;
+    public SkinnedMeshRenderer AngelNecklace;
     public SkinnedMeshRenderer CasualChokerNecklace;
     public SkinnedMeshRenderer StarNecklace;
     public SkinnedMeshRenderer AnkhNecklace;
@@ -359,6 +363,18 @@ public class NorasWardrobe : MonoBehaviour
     private Dictionary<OutfitName, Outfit> _outfitLookup = new Dictionary<OutfitName, Outfit>();
 
     private static readonly OutfitBand[] AllBands = (OutfitBand[])Enum.GetValues(typeof(OutfitBand));
+
+    private static readonly OutfitBand[] FinalBands =
+    {
+        OutfitBand.A,
+        OutfitBand.B,
+        OutfitBand.C,
+        OutfitBand.D,
+        OutfitBand.E,
+        OutfitBand.F,
+        OutfitBand.G,
+        OutfitBand.H
+    };
 
     private static readonly OutfitType[] InspectorSectionOrder =
     {
@@ -423,6 +439,8 @@ public class NorasWardrobe : MonoBehaviour
 
     private bool IsBurnableOutfit(OutfitName outfit)
     {
+        if (outfit == OutfitName.Angel) { return false; }
+
         Outfit data = GetOutfit(outfit);
         return data != null && IsBandedType(data.outfitType);
     }
@@ -445,6 +463,78 @@ public class NorasWardrobe : MonoBehaviour
         return !IsOutfitBurned(outfit);
     }
 
+    public bool AreAllFinalBandsBurned()
+    {
+        int totalCount = 0;
+
+        foreach (OutfitBand band in FinalBands)
+        {
+            totalCount += GetBandPool(band, false).Count;
+
+            if (GetBandPool(band, true).Count > 0) { return false; }
+        }
+
+        return totalCount > 0;
+    }
+
+    [ContextMenu("Debug/Compare Inspector And Rotation Pools")]
+    public void CompareInspectorAndRotationPools()
+    {
+        
+        EnsureBurnedOutfitsLoaded();
+
+        int totalPool = 0;
+        int availablePool = 0;
+
+        Debug.Log($"BurnedOutfits count: {BurnedOutfits.Count}");
+        Debug.Log($"Current outfit: {currentOutfit}");
+
+        foreach (OutfitBand band in FinalBands)
+        {
+            int total = GetBandPool(band, false).Count;
+            int available = GetBandPool(band, true).Count;
+
+            totalPool += total;
+            availablePool += available;
+
+            Debug.Log($"Band {band}: {available}/{total} available");
+        }
+
+        Debug.Log($"Total: {availablePool}/{totalPool} available");
+        Debug.Log($"Burned IDs: {string.Join(", ", BurnedOutfits)}");
+        
+        foreach (OutfitType type in Enum.GetValues(typeof(OutfitType)))
+        {
+            int count = Outfits.Count(o =>
+                o != null &&
+                FinalBands.Contains(o.outfitBand) &&
+                o.SpawnAs &&
+                !o.MarkedForDeletion &&
+                o.thisOutfit != OutfitName.None &&
+                o.outfitType == type);
+
+            Debug.Log($"Band A-H | {type}: {count} spawnable");
+        }
+
+        int inspectorCount = FinalBands.Sum(b =>
+            Outfits.Count(o =>
+                o != null &&
+                o.thisOutfit != OutfitName.None &&
+                o.outfitBand == b &&
+                o.SpawnAs &&
+                !o.MarkedForDeletion));
+
+        int rotationCount = GetSelectableOutfits(
+            o => FinalBands.Contains(o.outfitBand) && IsBandedType(o.outfitType),
+            false
+        ).Count;
+
+        Debug.Log($"Inspector spawnable total: {inspectorCount}");
+        Debug.Log($"Rotation eligible total: {rotationCount}");
+        Debug.Log($"Difference: {inspectorCount - rotationCount}");
+    }
+    
+    
     public void BurnOutfit()
     {
         if (currentOutfit == OutfitName.None)
@@ -604,6 +694,8 @@ public class NorasWardrobe : MonoBehaviour
 
     public bool TryApplyPyjamas()
     {
+        if (AreAllFinalBandsBurned()) { return false; }
+
         if (!IsPyjamaTime()) { return false; }
 
         List<OutfitName> pool = GetSelectableOutfits(o => o.outfitType == OutfitType.Pyjamas, false);
@@ -624,6 +716,17 @@ public class NorasWardrobe : MonoBehaviour
 
     public void SelectAndApplyOutfitForDeaths(int deaths)
     {
+        if (AreAllFinalBandsBurned())
+        {
+            if (currentOutfit != OutfitName.Angel)
+            {
+                Debug.Log("NorasWardrobe: All outfits in bands A to H have been burned. Locking Nora into Angel.");
+                ApplySelectedOutfit(OutfitName.Angel);
+            }
+
+            return;
+        }
+
         if (TryApplyPyjamas()) { return; }
 
         foreach (OutfitBand band in AllBands)
@@ -822,7 +925,7 @@ public class NorasWardrobe : MonoBehaviour
             PyjamaHair, DatingHair, PapilioHair, OutHair, UpHair, HomelessHair, TwinTailsHair, UpDo,
             SunHair, HeartHair, CloudHair, AngelHair, BlondeHair,
             GingerHair, GingerTwinTails, BlondeTwinTails, DagnyHair, AsymmetricalHair,
-            BitchyBob, LongPlaittedHair, SweetBob, HaPlaceholder4, HaPlaceholder5,
+            BitchyBob, LongPlaittedHair, SweetBob, DemonHair, HaPlaceholder5,
             HaPlaceholder6, HaPlaceholder7, HaPlaceholder8, HaPlaceholder9, ShortMessyHair
         };
 
@@ -848,7 +951,7 @@ public class NorasWardrobe : MonoBehaviour
             UpHairPreview, HomelessHairPreview, TwinTailsHairPreview, UpDoPreview,
             SunHairPreview, HeartHairPreview, CloudHairPreview, AngelHairPreview, BlondeHairPreview,
             GingerHairPreview, GingerTwinTailsPreview, BlondeTwinTailsPreview, DagnyHairPreview, AsymmetricalHairPreview,
-            BitchyBobPreview, LongPlaittedHairPreview, SweetBobPreview, HaPlaceholder4Preview, HaPlaceholder5Preview,
+            BitchyBobPreview, LongPlaittedHairPreview, SweetBobPreview, DemonHairPreview, HaPlaceholder5Preview,
             HaPlaceholder6Preview, HaPlaceholder7Preview, HaPlaceholder8Preview, HaPlaceholder9Preview, ShortMessyHairPreview
         };
 
@@ -917,7 +1020,7 @@ public class NorasWardrobe : MonoBehaviour
         SkinnedMeshRenderer[] allNecklaces =
         {
             ButterflyNecklace, PearlsNecklace, CrossNecklace,
-            HeartNecklace, LaceChokerNecklace, CasualChokerNecklace, StarNecklace,
+            HeartNecklace, AngelNecklace, CasualChokerNecklace, StarNecklace,
             AnkhNecklace, CelticKnotNecklace, CherriesNecklace, LoveNecklace
         };
 
@@ -939,7 +1042,7 @@ public class NorasWardrobe : MonoBehaviour
         SkinnedMeshRenderer[] allNecklacesPreview =
         {
             ButterflyNecklacePreview, PearlsNecklacePreview, CrossNecklacePreview,
-            HeartNecklacePreview, LaceChokerNecklacePreview, CasualChokerNecklacePreview, StarNecklacePreview,
+            HeartNecklacePreview, AngelNecklacePreview, CasualChokerNecklacePreview, StarNecklacePreview,
             AnkhNecklacePreview, CelticKnotNecklacePreview, CherriesNecklacePreview, LoveNecklacePreview
         };
 
@@ -998,7 +1101,7 @@ public class NorasWardrobe : MonoBehaviour
         if (BitchyBob != null) { BitchyBob.enabled = false; }
         if (LongPlaittedHair != null) { LongPlaittedHair.enabled = false; }
         if (SweetBob != null) { SweetBob.enabled = false; }
-        if (HaPlaceholder4 != null) { HaPlaceholder4.enabled = false; }
+        if (DemonHair != null) { DemonHair.enabled = false; }
         if (HaPlaceholder5 != null) { HaPlaceholder5.enabled = false; }
         if (HaPlaceholder6 != null) { HaPlaceholder6.enabled = false; }
         if (HaPlaceholder7 != null) { HaPlaceholder7.enabled = false; }
@@ -1034,7 +1137,7 @@ public class NorasWardrobe : MonoBehaviour
         if (BitchyBobPreview != null) { BitchyBobPreview.enabled = false; }
         if (LongPlaittedHairPreview != null) { LongPlaittedHairPreview.enabled = false; }
         if (SweetBobPreview != null) { SweetBobPreview.enabled = false; }
-        if (HaPlaceholder4Preview != null) { HaPlaceholder4Preview.enabled = false; }
+        if (DemonHairPreview != null) { DemonHairPreview.enabled = false; }
         if (HaPlaceholder5Preview != null) { HaPlaceholder5Preview.enabled = false; }
         if (HaPlaceholder6Preview != null) { HaPlaceholder6Preview.enabled = false; }
         if (HaPlaceholder7Preview != null) { HaPlaceholder7Preview.enabled = false; }
@@ -1139,7 +1242,7 @@ public class NorasWardrobe : MonoBehaviour
         if (PearlsNecklace != null) { PearlsNecklace.enabled = false; }
         if (CrossNecklace != null) { CrossNecklace.enabled = false; }
         if (HeartNecklace != null) { HeartNecklace.enabled = false; }
-        if (LaceChokerNecklace != null) { LaceChokerNecklace.enabled = false; }
+        if (AngelNecklace != null) { AngelNecklace.enabled = false; }
         if (CasualChokerNecklace != null) { CasualChokerNecklace.enabled = false; }
         if (StarNecklace != null) { StarNecklace.enabled = false; }
         if (AnkhNecklace != null) { AnkhNecklace.enabled = false; }
@@ -1154,7 +1257,7 @@ public class NorasWardrobe : MonoBehaviour
         if (PearlsNecklacePreview != null) { PearlsNecklacePreview.enabled = false; }
         if (CrossNecklacePreview != null) { CrossNecklacePreview.enabled = false; }
         if (HeartNecklacePreview != null) { HeartNecklacePreview.enabled = false; }
-        if (LaceChokerNecklacePreview != null) { LaceChokerNecklacePreview.enabled = false; }
+        if (AngelNecklacePreview != null) { AngelNecklacePreview.enabled = false; }
         if (CasualChokerNecklacePreview != null) { CasualChokerNecklacePreview.enabled = false; }
         if (StarNecklacePreview != null) { StarNecklacePreview.enabled = false; }
         if (AnkhNecklacePreview != null) { AnkhNecklacePreview.enabled = false; }
@@ -1181,8 +1284,8 @@ public class NorasWardrobe : MonoBehaviour
         if (PaleBody != null) { PaleBody.enabled = false; }
         if (PaleHeelsBody != null) { PaleHeelsBody.enabled = false; }
         if (PapilioBodyForHeelsBody != null) { PapilioBodyForHeelsBody.enabled = false; }
-        if (BodPlaceholder2Body != null) { BodPlaceholder2Body.enabled = false; }
-        if (BodPlaceholder3Body != null) { BodPlaceholder3Body.enabled = false; }
+        if (DemonBodyBody != null) { DemonBodyBody.enabled = false; }
+        if (DemonBodyForHeelsBody != null) { DemonBodyForHeelsBody.enabled = false; }
         if (BodPlaceholder4Body != null) { BodPlaceholder4Body.enabled = false; }
         if (BodPlaceholder5Body != null) { BodPlaceholder5Body.enabled = false; }
         if (BodPlaceholder6Body != null) { BodPlaceholder6Body.enabled = false; }
@@ -1211,8 +1314,8 @@ public class NorasWardrobe : MonoBehaviour
         if (PaleBodyPreview != null) { PaleBodyPreview.enabled = false; }
         if (PaleHeelsBodyPreview != null) { PaleHeelsBodyPreview.enabled = false; }
         if (PapilioBodyForHeelsBodyPreview != null) { PapilioBodyForHeelsBodyPreview.enabled = false; }
-        if (BodPlaceholder2BodyPreview != null) { BodPlaceholder2BodyPreview.enabled = false; }
-        if (BodPlaceholder3BodyPreview != null) { BodPlaceholder3BodyPreview.enabled = false; }
+        if (DemonBodyBodyPreview != null) { DemonBodyBodyPreview.enabled = false; }
+        if (DemonBodyForHeelsBodyPreview != null) { DemonBodyForHeelsBodyPreview.enabled = false; }
         if (BodPlaceholder4BodyPreview != null) { BodPlaceholder4BodyPreview.enabled = false; }
         if (BodPlaceholder5BodyPreview != null) { BodPlaceholder5BodyPreview.enabled = false; }
         if (BodPlaceholder6BodyPreview != null) { BodPlaceholder6BodyPreview.enabled = false; }
@@ -1231,7 +1334,7 @@ public class NorasWardrobe : MonoBehaviour
         if (ButterflyEyes != null) { ButterflyEyes.enabled = false; }
         if (CloudEyes != null) { CloudEyes.enabled = false; }
         if (InvisibleEyes != null) { InvisibleEyes.enabled = false; }
-        if (EyPlaceholder1Eyes != null) { EyPlaceholder1Eyes.enabled = false; }
+        if (DemonEyesEyes != null) { DemonEyesEyes.enabled = false; }
         if (EyPlaceholder2Eyes != null) { EyPlaceholder2Eyes.enabled = false; }
         if (EyPlaceholder3Eyes != null) { EyPlaceholder3Eyes.enabled = false; }
         if (EyPlaceholder4Eyes != null) { EyPlaceholder4Eyes.enabled = false; }
@@ -1245,7 +1348,7 @@ public class NorasWardrobe : MonoBehaviour
         if (ButterflyEyesPreview != null) { ButterflyEyesPreview.enabled = false; }
         if (CloudEyesPreview != null) { CloudEyesPreview.enabled = false; }
         if (InvisibleEyesPreview != null) { InvisibleEyesPreview.enabled = false; }
-        if (EyPlaceholder1EyesPreview != null) { EyPlaceholder1EyesPreview.enabled = false; }
+        if (DemonEyesEyesPreview != null) { DemonEyesEyesPreview.enabled = false; }
         if (EyPlaceholder2EyesPreview != null) { EyPlaceholder2EyesPreview.enabled = false; }
         if (EyPlaceholder3EyesPreview != null) { EyPlaceholder3EyesPreview.enabled = false; }
         if (EyPlaceholder4EyesPreview != null) { EyPlaceholder4EyesPreview.enabled = false; }
@@ -1281,7 +1384,7 @@ public class NorasWardrobe : MonoBehaviour
             case HairName.BitchyBob: if (BitchyBob != null) { BitchyBob.enabled = true; } break;
             case HairName.LongPlaittedHair: if (LongPlaittedHair != null) { LongPlaittedHair.enabled = true; } break;
             case HairName.SweetBob: if (SweetBob != null) { SweetBob.enabled = true; } break;
-            case HairName.HaPlaceholder4: if (HaPlaceholder4 != null) { HaPlaceholder4.enabled = true; } break;
+            case HairName.DemonHair: if (DemonHair != null) { DemonHair.enabled = true; } break;
             case HairName.HaPlaceholder5: if (HaPlaceholder5 != null) { HaPlaceholder5.enabled = true; } break;
             case HairName.HaPlaceholder6: if (HaPlaceholder6 != null) { HaPlaceholder6.enabled = true; } break;
             case HairName.HaPlaceholder7: if (HaPlaceholder7 != null) { HaPlaceholder7.enabled = true; } break;
@@ -1321,7 +1424,7 @@ public class NorasWardrobe : MonoBehaviour
             case HairName.BitchyBob: if (BitchyBobPreview != null) { BitchyBobPreview.enabled = true; } break;
             case HairName.LongPlaittedHair: if (LongPlaittedHairPreview != null) { LongPlaittedHairPreview.enabled = true; } break;
             case HairName.SweetBob: if (SweetBobPreview != null) { SweetBobPreview.enabled = true; } break;
-            case HairName.HaPlaceholder4: if (HaPlaceholder4Preview != null) { HaPlaceholder4Preview.enabled = true; } break;
+            case HairName.DemonHair: if (DemonHairPreview != null) { DemonHairPreview.enabled = true; } break;
             case HairName.HaPlaceholder5: if (HaPlaceholder5Preview != null) { HaPlaceholder5Preview.enabled = true; } break;
             case HairName.HaPlaceholder6: if (HaPlaceholder6Preview != null) { HaPlaceholder6Preview.enabled = true; } break;
             case HairName.HaPlaceholder7: if (HaPlaceholder7Preview != null) { HaPlaceholder7Preview.enabled = true; } break;
@@ -1487,7 +1590,7 @@ public class NorasWardrobe : MonoBehaviour
             case NecklaceName.Pearls: if (PearlsNecklace != null) { PearlsNecklace.enabled = true; } break;
             case NecklaceName.Cross: if (CrossNecklace != null) { CrossNecklace.enabled = true; } break;
             case NecklaceName.Heart: if (HeartNecklace != null) { HeartNecklace.enabled = true; } break;
-            case NecklaceName.LaceChoker: if (LaceChokerNecklace != null) { LaceChokerNecklace.enabled = true; } break;
+            case NecklaceName.AngelNecklace: if (AngelNecklace != null) { AngelNecklace.enabled = true; } break;
             case NecklaceName.CasualChoker: if (CasualChokerNecklace != null) { CasualChokerNecklace.enabled = true; } break;
             case NecklaceName.Star: if (StarNecklace != null) { StarNecklace.enabled = true; } break;
             case NecklaceName.Ankh: if (AnkhNecklace != null) { AnkhNecklace.enabled = true; } break;
@@ -1507,7 +1610,7 @@ public class NorasWardrobe : MonoBehaviour
             case NecklaceName.Pearls: if (PearlsNecklacePreview != null) { PearlsNecklacePreview.enabled = true; } break;
             case NecklaceName.Cross: if (CrossNecklacePreview != null) { CrossNecklacePreview.enabled = true; } break;
             case NecklaceName.Heart: if (HeartNecklacePreview != null) { HeartNecklacePreview.enabled = true; } break;
-            case NecklaceName.LaceChoker: if (LaceChokerNecklacePreview != null) { LaceChokerNecklacePreview.enabled = true; } break;
+            case NecklaceName.AngelNecklace: if (AngelNecklacePreview != null) { AngelNecklacePreview.enabled = true; } break;
             case NecklaceName.CasualChoker: if (CasualChokerNecklacePreview != null) { CasualChokerNecklacePreview.enabled = true; } break;
             case NecklaceName.Star: if (StarNecklacePreview != null) { StarNecklacePreview.enabled = true; } break;
             case NecklaceName.Ankh: if (AnkhNecklacePreview != null) { AnkhNecklacePreview.enabled = true; } break;
@@ -1567,8 +1670,8 @@ public class NorasWardrobe : MonoBehaviour
             case NoraBodies.Pale: if (PaleBody != null) { PaleBody.enabled = true; } break;
             case NoraBodies.PaleHeels: if (PaleHeelsBody != null) { PaleHeelsBody.enabled = true; } break;
             case NoraBodies.PapilioBodyForHeels: if (PapilioBodyForHeelsBody != null) { PapilioBodyForHeelsBody.enabled = true; } break;
-            case NoraBodies.BodPlaceholder2: if (BodPlaceholder2Body != null) { BodPlaceholder2Body.enabled = true; } break;
-            case NoraBodies.BodPlaceholder3: if (BodPlaceholder3Body != null) { BodPlaceholder3Body.enabled = true; } break;
+            case NoraBodies.DemonBody: if (DemonBodyBody != null) { DemonBodyBody.enabled = true; } break;
+            case NoraBodies.DemonBodyForHeels: if (DemonBodyForHeelsBody != null) { DemonBodyForHeelsBody.enabled = true; } break;
             case NoraBodies.BodPlaceholder4: if (BodPlaceholder4Body != null) { BodPlaceholder4Body.enabled = true; } break;
             case NoraBodies.BodPlaceholder5: if (BodPlaceholder5Body != null) { BodPlaceholder5Body.enabled = true; } break;
             case NoraBodies.BodPlaceholder6: if (BodPlaceholder6Body != null) { BodPlaceholder6Body.enabled = true; } break;
@@ -1602,8 +1705,8 @@ public class NorasWardrobe : MonoBehaviour
             case NoraBodies.Pale: if (PaleBodyPreview != null) { PaleBodyPreview.enabled = true; } break;
             case NoraBodies.PaleHeels: if (PaleHeelsBodyPreview != null) { PaleHeelsBodyPreview.enabled = true; } break;
             case NoraBodies.PapilioBodyForHeels: if (PapilioBodyForHeelsBodyPreview != null) { PapilioBodyForHeelsBodyPreview.enabled = true; } break;
-            case NoraBodies.BodPlaceholder2: if (BodPlaceholder2BodyPreview != null) { BodPlaceholder2BodyPreview.enabled = true; } break;
-            case NoraBodies.BodPlaceholder3: if (BodPlaceholder3BodyPreview != null) { BodPlaceholder3BodyPreview.enabled = true; } break;
+            case NoraBodies.DemonBody: if (DemonBodyBodyPreview != null) { DemonBodyBodyPreview.enabled = true; } break;
+            case NoraBodies.DemonBodyForHeels: if (DemonBodyForHeelsBodyPreview != null) { DemonBodyForHeelsBodyPreview.enabled = true; } break;
             case NoraBodies.BodPlaceholder4: if (BodPlaceholder4BodyPreview != null) { BodPlaceholder4BodyPreview.enabled = true; } break;
             case NoraBodies.BodPlaceholder5: if (BodPlaceholder5BodyPreview != null) { BodPlaceholder5BodyPreview.enabled = true; } break;
             case NoraBodies.BodPlaceholder6: if (BodPlaceholder6BodyPreview != null) { BodPlaceholder6BodyPreview.enabled = true; } break;
@@ -1627,7 +1730,7 @@ public class NorasWardrobe : MonoBehaviour
             case Eyes.Butterfly: if (ButterflyEyes != null) { ButterflyEyes.enabled = true; } break;
             case Eyes.Cloud: if (CloudEyes != null) { CloudEyes.enabled = true; } break;
             case Eyes.Invisible: if (InvisibleEyes != null) { InvisibleEyes.enabled = true; } break;
-            case Eyes.EyPlaceholder1: if (EyPlaceholder1Eyes != null) { EyPlaceholder1Eyes.enabled = true; } break;
+            case Eyes.DemonEyes: if (DemonEyesEyes != null) { DemonEyesEyes.enabled = true; } break;
             case Eyes.EyPlaceholder2: if (EyPlaceholder2Eyes != null) { EyPlaceholder2Eyes.enabled = true; } break;
             case Eyes.EyPlaceholder3: if (EyPlaceholder3Eyes != null) { EyPlaceholder3Eyes.enabled = true; } break;
             case Eyes.EyPlaceholder4: if (EyPlaceholder4Eyes != null) { EyPlaceholder4Eyes.enabled = true; } break;
@@ -1646,7 +1749,7 @@ public class NorasWardrobe : MonoBehaviour
             case Eyes.Butterfly: if (ButterflyEyesPreview != null) { ButterflyEyesPreview.enabled = true; } break;
             case Eyes.Cloud: if (CloudEyesPreview != null) { CloudEyesPreview.enabled = true; } break;
             case Eyes.Invisible: if (InvisibleEyesPreview != null) { InvisibleEyesPreview.enabled = true; } break;
-            case Eyes.EyPlaceholder1: if (EyPlaceholder1EyesPreview != null) { EyPlaceholder1EyesPreview.enabled = true; } break;
+            case Eyes.DemonEyes: if (DemonEyesEyesPreview != null) { DemonEyesEyesPreview.enabled = true; } break;
             case Eyes.EyPlaceholder2: if (EyPlaceholder2EyesPreview != null) { EyPlaceholder2EyesPreview.enabled = true; } break;
             case Eyes.EyPlaceholder3: if (EyPlaceholder3EyesPreview != null) { EyPlaceholder3EyesPreview.enabled = true; } break;
             case Eyes.EyPlaceholder4: if (EyPlaceholder4EyesPreview != null) { EyPlaceholder4EyesPreview.enabled = true; } break;
@@ -1983,13 +2086,34 @@ public class NorasWardrobe : MonoBehaviour
         _inspectorOrderedOutfits = new List<OutfitName>();
         if (Outfits == null) { return _inspectorOrderedOutfits; }
 
-        foreach (var type in InspectorSectionOrder)
+        foreach (OutfitBand band in AllBands)
         {
-            foreach (var outfit in Outfits)
+            foreach (var type in InspectorSectionOrder)
             {
-                if (outfit == null || outfit.thisOutfit == OutfitName.None) { continue; }
-                if (outfit.outfitType != type) { continue; }
-                _inspectorOrderedOutfits.Add(outfit.thisOutfit);
+                foreach (var outfit in Outfits)
+                {
+                    if (outfit == null || outfit.thisOutfit == OutfitName.None) 
+                    { continue; }
+
+
+                    if (FilterUnbandedAndUnspawnFromPrevNext)
+                    {
+
+                        if (outfit.outfitBand == OutfitBand.Unbanded)
+                        {
+                            continue;
+                        }
+
+                        if (outfit.MarkedForDeletion)
+                        {
+                            continue;
+                        }
+                    }
+
+                    if (outfit.outfitBand != band) { continue; }
+                    if (outfit.outfitType != type) { continue; }
+                    _inspectorOrderedOutfits.Add(outfit.thisOutfit);
+                }
             }
         }
 
@@ -2366,8 +2490,8 @@ public class NorasWardrobe : MonoBehaviour
             case NoraBodies.Pale: return PaleBody;
             case NoraBodies.PaleHeels: return PaleHeelsBody;
             case NoraBodies.PapilioBodyForHeels: return PapilioBodyForHeelsBody;
-            case NoraBodies.BodPlaceholder2: return BodPlaceholder2Body;
-            case NoraBodies.BodPlaceholder3: return BodPlaceholder3Body;
+            case NoraBodies.DemonBody: return DemonBodyBody;
+            case NoraBodies.DemonBodyForHeels: return DemonBodyForHeelsBody;
             case NoraBodies.BodPlaceholder4: return BodPlaceholder4Body;
             case NoraBodies.BodPlaceholder5: return BodPlaceholder5Body;
             case NoraBodies.BodPlaceholder6: return BodPlaceholder6Body;
@@ -2400,8 +2524,8 @@ public class NorasWardrobe : MonoBehaviour
             case NoraBodies.Pale: return PaleBodyPreview;
             case NoraBodies.PaleHeels: return PaleHeelsBodyPreview;
             case NoraBodies.PapilioBodyForHeels: return PapilioBodyForHeelsBodyPreview;
-            case NoraBodies.BodPlaceholder2: return BodPlaceholder2BodyPreview;
-            case NoraBodies.BodPlaceholder3: return BodPlaceholder3BodyPreview;
+            case NoraBodies.DemonBody: return DemonBodyBodyPreview;
+            case NoraBodies.DemonBodyForHeels: return DemonBodyForHeelsBodyPreview;
             case NoraBodies.BodPlaceholder4: return BodPlaceholder4BodyPreview;
             case NoraBodies.BodPlaceholder5: return BodPlaceholder5BodyPreview;
             case NoraBodies.BodPlaceholder6: return BodPlaceholder6BodyPreview;
@@ -2491,6 +2615,7 @@ public class NorasWardrobe : MonoBehaviour
         }
         smr.sharedMaterials = mats;
     }
+
 }
 
 #if UNITY_EDITOR
@@ -2557,6 +2682,8 @@ public class NorasWardrobeEditor : Editor
             Repaint();
         }
     }
+    
+
 
     private static string GetFilterLabel(OutfitFilter filter)
     {
@@ -2760,6 +2887,9 @@ public class NorasWardrobeEditor : Editor
         
         
         EditorGUILayout.Space();
+
+        DrawOutfitTypeSection(me, clearAllStyle, "Storyline Outfits", OutfitType.Storyline, new Color(0.1f, 0.1f, 0.5f));
+        EditorGUILayout.Space();
         DrawOutfitTypeSection(me, clearAllStyle, "Work Outfits", OutfitType.Work, Color.cyan);
 
         EditorGUILayout.Space();
@@ -2773,9 +2903,6 @@ public class NorasWardrobeEditor : Editor
 
         EditorGUILayout.Space();
         DrawOutfitTypeSection(me, clearAllStyle, "Special Outfits", OutfitType.Special, new Color(0.7f, 0.4f, 1f));
-
-        EditorGUILayout.Space();
-        DrawOutfitTypeSection(me, clearAllStyle, "Storyline Outfits", OutfitType.Storyline, new Color(0.1f, 0.1f, 0.5f));
 
         EditorGUILayout.Space();
         DrawOutfitTypeSection(me, clearAllStyle, "Undergarments", OutfitType.Undergarments, Color.red);
@@ -2891,7 +3018,7 @@ public class NorasWardrobeEditor : Editor
             ("Cross", () => me.SetNecklace(NecklaceName.Cross)));
         DrawButtonRow(me, clearAllStyle,
             ("Heart", () => me.SetNecklace(NecklaceName.Heart)),
-            ("LaceChoker", () => me.SetNecklace(NecklaceName.LaceChoker)));
+            ("AngelNecklace", () => me.SetNecklace(NecklaceName.AngelNecklace)));
         DrawButtonRow(me, clearAllStyle,
             ("CasualChoker", () => me.SetNecklace(NecklaceName.CasualChoker)),
             ("Star", () => me.SetNecklace(NecklaceName.Star)));
@@ -2945,8 +3072,8 @@ public class NorasWardrobeEditor : Editor
             ("PaleHeels", () => me.SetBody(NoraBodies.PaleHeels)));
         DrawButtonRow(me, clearAllStyle,
             ("PapilioBodyForHeels", () => me.SetBody(NoraBodies.PapilioBodyForHeels)),
-            ("BodPlaceholder2", () => me.SetBody(NoraBodies.BodPlaceholder2)),
-            ("BodPlaceholder3", () => me.SetBody(NoraBodies.BodPlaceholder3)));
+            ("DemonBody", () => me.SetBody(NoraBodies.DemonBody)),
+            ("DemonBodyForHeels", () => me.SetBody(NoraBodies.DemonBodyForHeels)));
         DrawButtonRow(me, clearAllStyle,
             ("BodPlaceholder4", () => me.SetBody(NoraBodies.BodPlaceholder4)),
             ("BodPlaceholder5", () => me.SetBody(NoraBodies.BodPlaceholder5)),
@@ -2973,7 +3100,7 @@ public class NorasWardrobeEditor : Editor
             ("Cloud", () => me.SetEyes(Eyes.Cloud)),
             ("Invisible", () => me.SetEyes(Eyes.Invisible)));
         DrawButtonRow(me, clearAllStyle,
-            ("EyPlaceholder1", () => me.SetEyes(Eyes.EyPlaceholder1)),
+            ("DemonEyes", () => me.SetEyes(Eyes.DemonEyes)),
             ("EyPlaceholder2", () => me.SetEyes(Eyes.EyPlaceholder2)));
         DrawButtonRow(me, clearAllStyle,
             ("EyPlaceholder3", () => me.SetEyes(Eyes.EyPlaceholder3)),
@@ -3020,7 +3147,7 @@ public class NorasWardrobeEditor : Editor
             ("LongPlaittedHair", () => me.SetHair(HairName.LongPlaittedHair)),
             ("SweetBob", () => me.SetHair(HairName.SweetBob)));
         DrawButtonRow(me, clearAllStyle,
-            ("HaPlaceholder4", () => me.SetHair(HairName.HaPlaceholder4)),
+            ("DemonHair", () => me.SetHair(HairName.DemonHair)),
             ("HaPlaceholder5", () => me.SetHair(HairName.HaPlaceholder5)),
             ("HaPlaceholder6", () => me.SetHair(HairName.HaPlaceholder6)));
         DrawButtonRow(me, clearAllStyle,
@@ -3381,7 +3508,7 @@ public enum HairName
     BitchyBob,
     LongPlaittedHair,
     SweetBob,
-    HaPlaceholder4,
+    DemonHair,
     HaPlaceholder5,
     HaPlaceholder6,
     HaPlaceholder7,
@@ -3423,7 +3550,7 @@ public enum NecklaceName
     Pearls,
     Cross,
     Heart,
-    LaceChoker,
+    AngelNecklace,
     CasualChoker,
     Star,
     Ankh,
@@ -3461,8 +3588,8 @@ public enum NoraBodies
     BodyForHighHeels,
     PaleHeels,
     PapilioBodyForHeels,
-    BodPlaceholder2,
-    BodPlaceholder3,
+    DemonBody,
+    DemonBodyForHeels,
     BodPlaceholder4,
     BodPlaceholder5,
     BodPlaceholder6,
@@ -3480,7 +3607,7 @@ public enum Eyes
     Butterfly,
     Cloud,
     Invisible,
-    EyPlaceholder1,
+    DemonEyes,
     EyPlaceholder2,
     EyPlaceholder3,
     EyPlaceholder4
@@ -3904,5 +4031,7 @@ public enum OutfitName
     FlickedBlousseAndSkirt,
     CollaredShirtCardiAndSkirt,
     NightShirt,
-    LuckyDress
+    LuckyDress,
+    Demon
 }
+

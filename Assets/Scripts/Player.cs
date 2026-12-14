@@ -20,10 +20,6 @@ public class Player : MonoBehaviour
     private static Player _instance;
     public static Player Instance => _instance ??= FindObjectOfType<Player>();
     
-    
-    [Header("Player Status")] 
-    public PlayerStatus PlayerStatus;
-    
     [Header("Movement & State")]
     public float walkspeed = 0.1f;
 
@@ -1980,6 +1976,14 @@ public class Player : MonoBehaviour
     {
         Debug.Log("SlowDeath, player busy: "+GameMaster.Instance.PLAYERBUSY);
         DisableAllScreens();
+        
+        
+        GameMaster.Instance.NoraManager.PlayerStatus.AddDeath();
+
+        GameMaster.Instance.NorasWardrobe.BurnOutfit();
+        
+        // init new outfit now, in case player rage quits, otherwise a dupe on the previous outfit will occur.
+        GameMaster.Instance.NorasWardrobe.SelectAndApplyOutfitForDeaths(GameMaster.Instance.NoraManager.PlayerStatus.NumberOfDeaths);
 
         Debug.Log("SlowDeath 1, player busy: "+GameMaster.Instance.PLAYERBUSY);
         
@@ -2015,9 +2019,6 @@ public class Player : MonoBehaviour
             buttonDuration--;
         }
         
-        PlayerStatus.AddDeath();
-
-        GameMaster.Instance.NorasWardrobe.BurnOutfit();
         Debug.Log("SlowDeath3, player busy: "+GameMaster.Instance.PLAYERBUSY);
     }
 
@@ -2028,7 +2029,6 @@ public class Player : MonoBehaviour
         DeathScreenMain.blocksRaycasts = false;
         DeathScreenMain.interactable = false;
 
-        GameMaster.Instance.NorasWardrobe.SelectAndApplyOutfitForDeaths(PlayerStatus.NumberOfDeaths);
 
         StartCoroutine(SlowRespawn());
     }

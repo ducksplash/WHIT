@@ -138,6 +138,7 @@ public static class EventManager
 
     public static void OutfitWasChanged(string OutfitName, bool isDeleted = false)
     {
+        if (!Application.isPlaying) return;
         OnOutfitWasChanged.Invoke(OutfitName, isDeleted);
     }
 

@@ -56,6 +56,25 @@ MonoBehaviour:
   gain:
     m_OverrideState: 1
     m_Value: {x: 1, y: 1, z: 1, w: 1}
+--- !u!114 &-7815495310340866324
+MonoBehaviour:
+  m_ObjectHideFlags: 3
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae146db1539ff4445b4967b7bca09aed, type: 3}
+  m_Name: ColourPreservationPostProcess
+  m_EditorClassIdentifier: Assembly-CSharp::ColourPreservationPostProcess
+  active: 1
+  intensity:
+    m_OverrideState: 0
+    m_Value: 0
+  debugShowMask:
+    m_OverrideState: 0
+    m_Value: 0
 --- !u!114 &-7046636049927701194
 MonoBehaviour:
   m_ObjectHideFlags: 3
@@ -525,6 +544,7 @@ MonoBehaviour:
   - {fileID: -8849324632247770968}
   - {fileID: -9145154089345234558}
   - {fileID: -6546233633315146450}
+  - {fileID: -7815495310340866324}
 --- !u!114 &7580569523253527756
 MonoBehaviour:
   m_ObjectHideFlags: 3

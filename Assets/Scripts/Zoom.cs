@@ -9,6 +9,10 @@ public class Zoom : MonoBehaviour
     public float defaultFOV = 60f;
     public float maxZoom = 10f;
 
+    public bool ThirdPersonEnabled = true;
+
+    public InputActionReference thirdPersonOverride;
+    
     [Tooltip("Entering below 0 enables third person")]
     public float thirdPersonMinZoom = -0.5f;
 
@@ -68,6 +72,8 @@ public class Zoom : MonoBehaviour
 
     private bool IsInteractionLocked => _autoZoomActive || _forceFirstPersonMode || Time.time < _ignoreInputUntilTime;
 
+    private float MinZoomLimit => ThirdPersonEnabled ? thirdPersonMaxZoom : 0f;
+
     private void Awake()
     {
         if (FirstPersonCamera == null)
@@ -84,6 +90,9 @@ public class Zoom : MonoBehaviour
 
         EventManager.OnCrouch += OnCrouch;
         EventManager.OnUnCrouch += OnUncrouch;
+
+        thirdPersonOverride.action.started += ctx => ThirdPersonEnabled = true;
+        
     }
 
     private void OnCrouch()
@@ -185,9 +194,8 @@ public class Zoom : MonoBehaviour
     private void ApplyZoomStep(float step)
     {
         float oldZoom = zoomAmount;
-        zoomAmount = Mathf.Clamp(zoomAmount + step, thirdPersonMaxZoom, 1f);
+        zoomAmount = Mathf.Clamp(zoomAmount + step, MinZoomLimit, 1f);
 
-        // Force exact zero when entering First Person
         if (oldZoom < 0f && zoomAmount >= 0f)
         {
             zoomAmount = 0f;
@@ -227,9 +235,9 @@ public class Zoom : MonoBehaviour
             float speed = (zoomIn ? firstPersonContinuousZoomSpeed : thirdPersonContinuousZoomSpeed) * Time.deltaTime;
 
             if (zoomIn)
-                zoomAmount = Mathf.Clamp(zoomAmount + speed, thirdPersonMaxZoom, 1f);
+                zoomAmount = Mathf.Clamp(zoomAmount + speed, MinZoomLimit, 1f);
             else
-                zoomAmount = Mathf.Clamp(zoomAmount - speed, thirdPersonMaxZoom, 1f);
+                zoomAmount = Mathf.Clamp(zoomAmount - speed, MinZoomLimit, 1f);
 
             yield return null;
         }
@@ -259,6 +267,9 @@ public class Zoom : MonoBehaviour
     {
         bool wasThirdPerson = IsThirdPersonActive;
 
+        if (!ThirdPersonEnabled && zoomAmount < 0f)
+            zoomAmount = 0f;
+
         if (_forceFirstPersonMode)
         {
             IsThirdPersonActive = false;
@@ -266,9 +277,8 @@ public class Zoom : MonoBehaviour
         }
         else
         {
-            IsThirdPersonActive = zoomAmount < 0f;
+            IsThirdPersonActive = ThirdPersonEnabled && zoomAmount < 0f;
 
-            // Force exact zero when transitioning to First Person
             if (wasThirdPerson && !IsThirdPersonActive)
             {
                 zoomAmount = 0f;
@@ -371,7 +381,6 @@ public class Zoom : MonoBehaviour
         _autoZoomActive = false;
     }
 
-    // Public method called from ThirdPersonCameraCollision
     public void ReportCameraCloseness(float closeness) { }
 
     private void ForceFirstPerson()

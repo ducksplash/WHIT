@@ -142,7 +142,7 @@ public class LoadingManager : MonoBehaviour
         }
 
         _fadeCo = StartCoroutine(FadeCanvasGroupTo(targetAlpha, fadeDuration));
-
+        
         GameMaster.Instance.TravelCompanion.InitialiseLocations();
 
     }
@@ -206,12 +206,17 @@ public class LoadingManager : MonoBehaviour
         fadeCanvas.alpha = targetAlpha;
         _fadeCo = null;
         
+        
+        GameMaster.Instance.FromGreyscaleToColour();
+        
     }
 
     
     private IEnumerator ChangeSceneAsync(GAMELEVEL levelName)
     {
         GameMaster.Instance.THISLEVEL = levelName;
+        
+        GameMaster.Instance.FromColourToGreyscale();
 
         _sceneLoadedFlag = false;
         Time.timeScale = 0f;

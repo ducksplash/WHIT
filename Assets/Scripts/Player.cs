@@ -453,6 +453,9 @@ public class Player : MonoBehaviour
         GameMaster.Instance.NoraManager.IsDead = false;
         GameMaster.Instance.PLAYERBUSY = false;
         
+        
+        
+        
         Debug.Log($"Spawned at {spawnPoint} with rotation {spawnRotation}");
     }
 
@@ -1341,7 +1344,7 @@ public class Player : MonoBehaviour
         
         
         
-        //EndAutonomousMode(AutoCam);
+        EndAutonomousMode(AutoCam);
     }
     
     

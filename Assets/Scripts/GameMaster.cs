@@ -8,6 +8,7 @@ using Steamworks;
 using UnityEditor;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
+using UnityEngine.Rendering.HighDefinition;
 
 public class GameMaster : MonoBehaviour
 {
@@ -15,12 +16,9 @@ public class GameMaster : MonoBehaviour
     public static GameMaster Instance => _instance ??= FindObjectOfType<GameMaster>();
 
     public TimeZoneInfo GameTimeZone { get; private set; }
-    
-    
-    
+
     GameData saveData = new GameData();
 
-    // Debuggery
     [Header("Debug Mode Toggle")]
     public bool DEBUGGERY;
 
@@ -30,7 +28,6 @@ public class GameMaster : MonoBehaviour
 
     public DevModeScene devModeScene = DevModeScene.NorasFlat;
 
-    // components
     [Header("Global Components")]
     public DialogueManager DialogueManager;
     public TravelCompanion TravelCompanion;
@@ -42,9 +39,9 @@ public class GameMaster : MonoBehaviour
     public NorasWardrobe NorasWardrobe;
 
     public SmokeVignetteController SmokeVignetteController;
-    
+
     public NoraManager NoraManager;
-    
+
     public DeviceType DeviceType;
     public InputManager InputManager;
     public PauseManager PauseManager;
@@ -60,7 +57,6 @@ public class GameMaster : MonoBehaviour
 
     public float MouseSensitivity = 0.2f;
 
-    // Game Globals
     public bool PLAYERBUSY;
     public bool INAMEETING;
     public bool POWER_SUPPLY_ENABLED;
@@ -73,15 +69,15 @@ public class GameMaster : MonoBehaviour
     public CanvasGroup DevModeIcon;
 
     [Header("Spawn Points")]
-    
+
     [Header("ETV Studio")]
     public Vector3 SPAWNPOINTETV;
     public Vector3 SPAWNROTETV;
-    
+
     [Header("Nora's Old Flat")]
     public Vector3 SPAWNPOINTNORASOLDFLAT;
     public Vector3 SPAWNROTNORASOLDFLAT;
-    
+
     [Header("Train Station")]
     public Vector3 SPAWNPOINTTRAINSTATION;
     public Vector3 SPAWNROTTRAINSTATION;
@@ -97,7 +93,7 @@ public class GameMaster : MonoBehaviour
     [Header("Tawley Meats")]
     public Vector3 SPAWNPOINTTAWLEYMEATS;
     public Vector3 SPAWNROTTAWLEYMEATS;
-    
+
     [Header("Tawley Meats Maze")]
     public Vector3 SPAWNPOINTTAWLEYMEATSMAZE;
     public Vector3 SPAWNROTTAWLEYMEATSMAZE;
@@ -112,6 +108,9 @@ public class GameMaster : MonoBehaviour
 
     public Volume PostProcessingGlobalVolume;
 
+    [Min(0f)]
+    public float saturationFadeDuration = 1.5f;
+
     public static bool GarbageRun;
 
     private bool SteamLoaded;
@@ -124,9 +123,10 @@ public class GameMaster : MonoBehaviour
     private bool m_bInitialized;
     public static bool Initialized => Instance.m_bInitialized;
 
-
     private bool _dialogueManagerReady;
     private bool _evidenceManagerReady;
+
+    private Coroutine _saturationFade;
 
     public void NotifyDialogueManagerReady()
     {
@@ -140,15 +140,16 @@ public class GameMaster : MonoBehaviour
         TryGetSetGo();
     }
 
-
     private void Start()
     {
         InputManager.FullScreen.action.performed += toggleFullScreen;
+        
+        FromColourToGreyscale();
+
     }
 
     void toggleFullScreen(InputAction.CallbackContext callbackContext = new InputAction.CallbackContext())
     {
-        // Toggle fullscreen
         Screen.fullScreen = !Screen.fullScreen;
     }
 
@@ -185,9 +186,6 @@ public class GameMaster : MonoBehaviour
         StartLevel();
 
 #if UNITY_EDITOR
-        // If the editor has requested a development scene,
-        // allow the normal ETV startup to complete first,
-        // then use the normal LoadingManager transition.
         if (EditorPrefs.HasKey("PlayModeStartScene_TargetLevel"))
         {
             string targetLevelName =
@@ -203,12 +201,11 @@ public class GameMaster : MonoBehaviour
         }
 #endif
     }
-    
+
 #if UNITY_EDITOR
 
     private IEnumerator LoadDevelopmentLevelAfterStartup(GAMELEVEL targetLevel)
     {
-        // Wait until the ETV startup has had a chance to finish.
         yield return null;
 
         Debug.Log(
@@ -229,10 +226,8 @@ public class GameMaster : MonoBehaviour
 
     void Awake()
     {
-
         SetTargetFrameRate(targetFPS);
-        
-        
+
         if (_instance != null && _instance != this)
         {
             Destroy(gameObject);
@@ -241,9 +236,9 @@ public class GameMaster : MonoBehaviour
 
         _instance = this;
         DontDestroyOnLoad(gameObject);
-        
+
         GameTimeZone = GetGameTimeZone();
-        
+
         m_bInitialized = SteamAPI.Init();
 
         if (!m_bInitialized)
@@ -256,20 +251,88 @@ public class GameMaster : MonoBehaviour
             DevModeIcon.alpha = 1;
         }
     }
-    
-    
-    
-    
+
+    public void FromColourToGreyscale()
+    {
+        if (PostProcessingGlobalVolume == null)
+        {
+            Debug.LogWarning("Post Processing Global Volume is not assigned.");
+            return;
+        }
+
+        VolumeProfile profile = PostProcessingGlobalVolume.profile;
+
+        if (profile == null)
+        {
+            Debug.LogWarning("Post Processing Volume Profile is missing.");
+            return;
+        }
+
+        StopSaturationFade();
+
+        if (!profile.TryGet<ColourPreservationPostProcess>(out var effect))
+            effect = profile.Add<ColourPreservationPostProcess>(true);
+
+        effect.active = true;
+        effect.intensity.overrideState = true;
+        effect.intensity.value = 1f;
+
+    }
+
+    public void FromGreyscaleToColour()
+    {
+        if (PostProcessingGlobalVolume == null || PostProcessingGlobalVolume.profile == null) return;
+
+        if (!PostProcessingGlobalVolume.profile.TryGet<ColourPreservationPostProcess>(out var effect)) return;
+
+        StopSaturationFade();
+
+        effect.intensity.overrideState = true;
+
+        if (!Application.isPlaying || !isActiveAndEnabled || saturationFadeDuration <= 0f) { effect.intensity.value = 0f; return; }
+
+        _saturationFade = StartCoroutine(FadeSaturation(effect));
+    }
+
+    private void StopSaturationFade()
+    {
+        if (_saturationFade == null) return;
+
+        StopCoroutine(_saturationFade);
+        _saturationFade = null;
+    }
+
+    private IEnumerator FadeSaturation(ColourPreservationPostProcess effect)
+    {
+        float startIntensity = effect.intensity.value;
+        float elapsed = 0f;
+
+        while (elapsed < saturationFadeDuration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+
+            float t = Mathf.Clamp01(elapsed / saturationFadeDuration);
+            float eased = Mathf.SmoothStep(0f, 1f, t);
+
+            effect.intensity.value = Mathf.Lerp(startIntensity, 0f, eased);
+
+            yield return null;
+        }
+
+        effect.intensity.value = 0f;
+        _saturationFade = null;
+
+        Debug.Log("Saturation restored.");
+    }
+
     public void SetTargetFrameRate(int fps)
     {
         QualitySettings.vSyncCount = 0;
         Application.targetFrameRate = fps;
 
-        // Extra enforcement for stubborn cases
         Time.fixedDeltaTime = 1f / fps;
     }
 
-    // ====================== MAIN LEVEL ROUTER ======================
     public void StartLevel(GAMELEVEL level = GAMELEVEL.ETV)
     {
         THISLEVEL = level;
@@ -291,20 +354,19 @@ public class GameMaster : MonoBehaviour
             case GAMELEVEL.FarsetCentralStation:
                 StartLevelTrainStation();
                 break;
-            
+
             case GAMELEVEL.EnteringTawley:
                 StartLevelEnteringTawley();
                 break;
-            
+
             case GAMELEVEL.NorasFlat:
                 StartLevelNorasFlat();
                 break;
-            
 
             case GAMELEVEL.TawleyMeats:
                 StartLevelTawleyMeats();
                 break;
-            
+
             case GAMELEVEL.TawleyMeatsMaze:
                 StartLevelTawleyMeatsMaze();
                 break;
@@ -324,31 +386,27 @@ public class GameMaster : MonoBehaviour
         }
     }
 
-    // ====================== INDIVIDUAL LEVEL STARTS ======================
     public void StartLevelETV()
     {
         THISLEVEL = GAMELEVEL.ETV;
         Player.Instance.Spawn();
-        
-        
+
         StartAudio(AudioProfile.NorasFlat);
         EventManager.GameStartedEvent();
         EventManager.LevelLoaded();
 
-        Debug.Log("override: 'set a work outfit' is set to "+!DEBUGGERY);
+        Debug.Log("override: 'set a work outfit' is set to " + !DEBUGGERY);
         NoraManager.InitialiseNora(!DEBUGGERY);
-        
+
         LoadingManager.SceneFadeIn();
         DialogueManager.PlayThought(ThoughtName.StartingWork);
     }
 
-
     public void StartLevelNorasOldFlat()
     {
         THISLEVEL = GAMELEVEL.NorasOldFlat;
-        
+
         NoraManager.InitialiseNora();
-        
 
         Player.Instance.Spawn();
         StartAudio(AudioProfile.NorasFlat);
@@ -357,15 +415,12 @@ public class GameMaster : MonoBehaviour
         LoadingManager.SceneFadeIn();
     }
 
-    
-    
     public void StartLevelTrainStation()
     {
         THISLEVEL = GAMELEVEL.FarsetCentralStation;
-        
+
         NoraManager.InitialiseNora(true);
-        
-        
+
         Player.Instance.Spawn();
         StartAudio(AudioProfile.FarsetCentralStation);
         EventManager.GameStartedEvent();
@@ -373,14 +428,12 @@ public class GameMaster : MonoBehaviour
         LoadingManager.SceneFadeIn();
     }
 
-    
     public void StartLevelEnteringTawley()
     {
         THISLEVEL = GAMELEVEL.EnteringTawley;
-        
+
         NoraManager.InitialiseNora(true);
-        
-        
+
         Player.Instance.Spawn();
         StartAudio(AudioProfile.FarsetCentralStation);
         EventManager.GameStartedEvent();
@@ -388,8 +441,6 @@ public class GameMaster : MonoBehaviour
         LoadingManager.SceneFadeIn();
     }
 
-    
-    
     public void StartLevelNorasFlat()
     {
         THISLEVEL = GAMELEVEL.NorasFlat;
@@ -429,10 +480,10 @@ public class GameMaster : MonoBehaviour
         EventManager.GameStartedEvent();
         EventManager.LevelLoaded();
         LoadingManager.SceneFadeIn();
-        
-        
+
         EventManager.UnlockAchievement(SteamAchievements.WorkMeating);
     }
+
     public void StartLevelTawleyMeatsMaze()
     {
         THISLEVEL = GAMELEVEL.TawleyMeatsMaze;
@@ -442,7 +493,7 @@ public class GameMaster : MonoBehaviour
         EventManager.GameStartedEvent();
         EventManager.LevelLoaded();
         LoadingManager.SceneFadeIn();
-        
+
         EventManager.UnlockAchievement(SteamAchievements.WorkMeatingCancelled);
     }
 
@@ -485,17 +536,15 @@ public class GameMaster : MonoBehaviour
                 break;
         }
     }
-    
+
     private TimeZoneInfo GetGameTimeZone()
     {
         try
         {
-            // Windows
             return TimeZoneInfo.FindSystemTimeZoneById("GMT Standard Time");
         }
         catch (TimeZoneNotFoundException)
         {
-            // Linux / macOS / Steam Deck
             return TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
         }
     }
@@ -539,3 +588,32 @@ public enum AudioProfile
     EnteringTawley
 }
 
+#if UNITY_EDITOR
+
+[CustomEditor(typeof(GameMaster))]
+public class GameMasterEditor : Editor
+{
+    public override void OnInspectorGUI()
+    {
+        DrawDefaultInspector();
+
+        GameMaster simulator = (GameMaster)target;
+
+        EditorGUILayout.Space(10);
+        EditorGUILayout.LabelField("Death Color Change Test", EditorStyles.boldLabel);
+
+        if (GUILayout.Button("Set To Greyscale"))
+        {
+            simulator.FromColourToGreyscale();
+        }
+
+        if (GUILayout.Button("Return To Colour"))
+        {
+            simulator.FromGreyscaleToColour();
+        }
+
+        GUI.enabled = true;
+    }
+}
+
+#endif

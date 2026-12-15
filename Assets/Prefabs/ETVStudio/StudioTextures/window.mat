@@ -21,6 +21,7 @@ Material:
   - _MASKMAP
   - _NORMALMAP
   - _NORMALMAP_TANGENT_SPACE
+  - _OVERLAYENABLED_ON
   - _RAINBACK_ON
   - _RAINFRONT_ON
   - _RAINLEFT_ON
@@ -67,7 +68,7 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _CubeTex:
-        m_Texture: {fileID: 8900000, guid: 64501fbadb305f74b9b03ac4a93ff093, type: 3}
+        m_Texture: {fileID: 8900000, guid: 6128b4b6006e90441928254afa174763, type: 2}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _DetailAlbedoMap:
@@ -147,8 +148,8 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _OverlayTex:
-        m_Texture: {fileID: 0}
-        m_Scale: {x: 1, y: 1}
+        m_Texture: {fileID: 2800000, guid: 233b07c9a7d7c1b4d821f4e70b00e7bf, type: 3}
+        m_Scale: {x: 20, y: 20}
         m_Offset: {x: 0, y: 0}
     - _ParallaxMap:
         m_Texture: {fileID: 0}
@@ -294,9 +295,9 @@ Material:
     - _ObjectSpaceUVMappingEmissive: 0
     - _OcclusionStrength: 1
     - _OpaqueCullMode: 2
-    - _OverlayEnabled: 0
+    - _OverlayEnabled: 1
     - _OverlayRotation: 0
-    - _OverlayStrength: 1
+    - _OverlayStrength: 0
     - _PPDLodThreshold: 5
     - _PPDMaxSamples: 15
     - _PPDMinSamples: 5
@@ -381,14 +382,14 @@ Material:
     - _LightningForeground: {r: 1, g: 1, b: 1, a: 1}
     - _LightningTiling: {r: 0, g: 0, b: 0, a: 0}
     - _MovementDirection: {r: 1, g: 0, b: 0, a: 0}
-    - _OverlayTiling: {r: 0, g: 0, b: 0, a: 0}
-    - _OverlayTint: {r: 1, g: 1, b: 1, a: 0}
+    - _OverlayTiling: {r: 20, g: 20, b: 0, a: 0}
+    - _OverlayTint: {r: 1, g: 1, b: 1, a: 1}
     - _RainTiling: {r: 100, g: 20, b: 0, a: 0}
     - _RainTint: {r: 0, g: 0, b: 0, a: 1}
     - _SpecColor: {r: 0, g: 0, b: 0, a: 1}
     - _SpecularColor: {r: 0, g: 0, b: 0, a: 1}
     - _ThicknessRemap: {r: 0, g: 1, b: 0, a: 0}
-    - _TintColor: {r: 0, g: 0.9372549, b: 0, a: 1}
+    - _TintColor: {r: 0.81886786, g: 0.81886786, b: 0.81886786, a: 1}
     - _TransmittanceColor: {r: 1, g: 1, b: 1, a: 1}
     - _UVDetailsMappingMask: {r: 1, g: 0, b: 0, a: 0}
     - _UVMappingMask: {r: 1, g: 0, b: 0, a: 0}

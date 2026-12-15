@@ -464,6 +464,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "ThirdPersonOverride",
+                    "type": "Button",
+                    "id": "d2a55d07-acd0-4628-b61a-28eaea3de579",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -1960,6 +1969,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "ToggleFlipThirdPerson",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "4ccae589-5837-443d-b829-2a6b841d44a0",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "Hold(duration=3)",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ThirdPersonOverride",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "dc21d7ef-c945-4438-9714-498a71a6d631",
+                    "path": "<Gamepad>/start",
+                    "interactions": "Hold(duration=3)",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ThirdPersonOverride",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

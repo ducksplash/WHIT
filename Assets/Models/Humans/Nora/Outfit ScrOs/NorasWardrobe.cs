@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -476,78 +475,12 @@ public class NorasWardrobe : MonoBehaviour
 
         return totalCount > 0;
     }
-
-    [ContextMenu("Debug/Compare Inspector And Rotation Pools")]
-    public void CompareInspectorAndRotationPools()
-    {
-        
-        EnsureBurnedOutfitsLoaded();
-
-        int totalPool = 0;
-        int availablePool = 0;
-
-        Debug.Log($"BurnedOutfits count: {BurnedOutfits.Count}");
-        Debug.Log($"Current outfit: {currentOutfit}");
-
-        foreach (OutfitBand band in FinalBands)
-        {
-            int total = GetBandPool(band, false).Count;
-            int available = GetBandPool(band, true).Count;
-
-            totalPool += total;
-            availablePool += available;
-
-            Debug.Log($"Band {band}: {available}/{total} available");
-        }
-
-        Debug.Log($"Total: {availablePool}/{totalPool} available");
-        Debug.Log($"Burned IDs: {string.Join(", ", BurnedOutfits)}");
-        
-        foreach (OutfitType type in Enum.GetValues(typeof(OutfitType)))
-        {
-            int count = Outfits.Count(o =>
-                o != null &&
-                FinalBands.Contains(o.outfitBand) &&
-                o.SpawnAs &&
-                !o.MarkedForDeletion &&
-                o.thisOutfit != OutfitName.None &&
-                o.outfitType == type);
-
-            Debug.Log($"Band A-H | {type}: {count} spawnable");
-        }
-
-        int inspectorCount = FinalBands.Sum(b =>
-            Outfits.Count(o =>
-                o != null &&
-                o.thisOutfit != OutfitName.None &&
-                o.outfitBand == b &&
-                o.SpawnAs &&
-                !o.MarkedForDeletion));
-
-        int rotationCount = GetSelectableOutfits(
-            o => FinalBands.Contains(o.outfitBand) && IsBandedType(o.outfitType),
-            false
-        ).Count;
-
-        Debug.Log($"Inspector spawnable total: {inspectorCount}");
-        Debug.Log($"Rotation eligible total: {rotationCount}");
-        Debug.Log($"Difference: {inspectorCount - rotationCount}");
-    }
-    
     
     public void BurnOutfit()
     {
-        if (currentOutfit == OutfitName.None)
-        {
-            Debug.Log("NorasWardrobe: No outfit is being worn, nothing to burn.");
-            return;
-        }
+        if (currentOutfit == OutfitName.None) { return; }
 
-        if (!IsBurnableOutfit(currentOutfit))
-        {
-            if (DebugMode) { Debug.Log($"NorasWardrobe: {currentOutfit} is not a Work, Main, NightOut or Special outfit, so it is not burned."); }
-            return;
-        }
+        if (!IsBurnableOutfit(currentOutfit)) { return; }
 
         EnsureBurnedOutfitsLoaded();
 
@@ -563,8 +496,6 @@ public class NorasWardrobe : MonoBehaviour
 
             StoredPrefs.Instance.SetCollection(BurnedOutfitsKey, BurnedOutfits, CollectionType.list);
             StoredPrefs.Instance.Save();
-
-            if (DebugMode) { Debug.Log($"NorasWardrobe: Burned {currentOutfit} [{(int)currentOutfit}]."); }
         }
     }
     
@@ -608,26 +539,16 @@ public class NorasWardrobe : MonoBehaviour
     {
         if (!Application.isPlaying) { return; }
 
-        if (!_hasStarted)
-        {
-            if (DebugMode) { Debug.Log($"NorasWardrobe: Not persisting {outfit}, wardrobe has not finished Start yet."); }
-            return;
-        }
+        if (!_hasStarted) { return; }
 
         if (outfit == OutfitName.None) { return; }
 
-        if (StoredPrefs.Instance == null || !StoredPrefs.Instance.IsReady)
-        {
-            if (DebugMode) { Debug.Log($"NorasWardrobe: Not persisting {outfit}, StoredPrefs is not ready."); }
-            return;
-        }
+        if (StoredPrefs.Instance == null || !StoredPrefs.Instance.IsReady) { return; }
 
         if (StoredPrefs.Instance.GetInt(StoredOutfitKey, 0) == (int)outfit) { return; }
 
         StoredPrefs.Instance.SetInt(StoredOutfitKey, (int)outfit);
         StoredPrefs.Instance.Save();
-
-        if (DebugMode) { Debug.Log($"NorasWardrobe: Persisted {outfit} [{(int)outfit}] to '{StoredOutfitKey}'."); }
     }
     
     
@@ -720,7 +641,6 @@ public class NorasWardrobe : MonoBehaviour
         {
             if (currentOutfit != OutfitName.Angel)
             {
-                Debug.Log("NorasWardrobe: All outfits in bands A to H have been burned. Locking Nora into Angel.");
                 ApplySelectedOutfit(OutfitName.Angel);
             }
 
@@ -747,8 +667,6 @@ public class NorasWardrobe : MonoBehaviour
             Debug.LogWarning("NorasWardrobe: No spawnable outfits exist.");
             return;
         }
-
-        Debug.Log("NorasWardrobe: All spawnable outfits have been burned. Selecting at random regardless of burned status.");
 
         if (anyPool.Count > 1) { anyPool.Remove(currentOutfit); }
 
@@ -2280,9 +2198,6 @@ public class NorasWardrobe : MonoBehaviour
             PersistCurrentOutfit(outfit);
         }
 
-
-        Debug.Log("outfit name passed: "+outfit);
-        Debug.Log("wardrobe count when asked: "+_outfitLookup.Count);
         string OutfitDebugText =
             "Title: " + data.outfitTitle +
             "\n<size=11> </size>\nOID: " + (int)data.thisOutfit + "\nEnum: " + data.thisOutfit + 
@@ -4034,4 +3949,3 @@ public enum OutfitName
     LuckyDress,
     Demon
 }
-

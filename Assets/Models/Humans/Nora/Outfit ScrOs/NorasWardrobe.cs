@@ -2211,7 +2211,8 @@ public class NorasWardrobe : MonoBehaviour
             "\n<size=11> </size>\nNecklace: " + data.Necklace +
             "\n<size=11> </size>\nGlasses: " + data.Glasses +
             "\n<size=11> </size>\nBody: " + data.Body +
-            "\n<size=11> </size>\nDescription: " + data.OutfitDescription;
+            "\n<size=11> </size>\nDescription: " + data.OutfitDescription +
+            "\n<size=11> </size>\nAbout: " + data.OutfitNoraAbout;
 
         EventManager.OutfitWasChanged(OutfitDebugText, data.MarkedForDeletion);
         

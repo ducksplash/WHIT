@@ -19,6 +19,8 @@ public class Outfit : ScriptableObject
 
     [TextArea(3, 10)]
     public string OutfitDescription;
+    [TextArea(3, 10)]
+    public string OutfitNoraAbout;
     
     public bool SpawnAs = true;
     public bool Jiggle;

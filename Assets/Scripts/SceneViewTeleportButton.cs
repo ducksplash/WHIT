@@ -280,6 +280,10 @@ public class SceneViewTeleportButton : MonoBehaviour
                 position = gm.SPAWNPOINTENTERINGTAWLEY;
                 rotation = gm.SPAWNROTENTERINGTAWLEY;
                 return true;
+            case GAMELEVEL.TheBloodTub:
+                position = gm.SPAWNPOINTTHEBLOODTUB;
+                rotation = gm.SPAWNROTTHEBLOODTUB;
+                return true;
             case GAMELEVEL.MainMenu:
             default:
                 return false;

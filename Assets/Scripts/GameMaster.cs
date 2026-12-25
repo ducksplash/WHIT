@@ -106,6 +106,10 @@ public class GameMaster : MonoBehaviour
     public Vector3 SPAWNPOINTROARKINSIDE;
     public Vector3 SPAWNROTROARKINSIDE;
 
+    [Header("The Blood Tub")]
+    public Vector3 SPAWNPOINTTHEBLOODTUB;
+    public Vector3 SPAWNROTTHEBLOODTUB;
+
     public Volume PostProcessingGlobalVolume;
 
     [Min(0f)]
@@ -379,6 +383,11 @@ public class GameMaster : MonoBehaviour
                 StartLevelRoarkInside();
                 break;
 
+
+            case GAMELEVEL.TheBloodTub:
+                StartLevelTheBloodTub();
+                break;
+
             default:
                 Debug.LogWarning($"No setup defined for {level}. Falling back to NorasFlat.");
                 StartLevelNorasFlat();
@@ -519,6 +528,17 @@ public class GameMaster : MonoBehaviour
         LoadingManager.SceneFadeIn();
     }
 
+    public void StartLevelTheBloodTub()
+    {
+        THISLEVEL = GAMELEVEL.TheBloodTub;
+        Player.Instance.Spawn();
+        NoraManager.InitialiseNora();
+        StartAudio(AudioProfile.TheBloodTub);
+        EventManager.GameStartedEvent();
+        EventManager.LevelLoaded();
+        LoadingManager.SceneFadeIn();
+    }
+
     public Dictionary<string, string> CutSceneSeen = new();
 
     public void StartAudio(AudioProfile selectedAudioProfile)
@@ -573,11 +593,16 @@ public enum DevModeScene
     NorasOldFlat,
     TawleyMeats,
     RoarkOutside,
-    RoarkInside
+    RoarkInside,
+    FarsetCentralStation,
+    EnteringTawley,
+    TawleyMeatsMaze,
+    TheBloodTub
 }
 
 public enum AudioProfile
 {
+    ETV,
     MainMenu,
     NorasFlat,
     NorasOldFlat,
@@ -585,7 +610,9 @@ public enum AudioProfile
     RoarkOutside,
     RoarkInside,
     FarsetCentralStation,
-    EnteringTawley
+    EnteringTawley,
+    TawleyMeatsMaze,
+    TheBloodTub
 }
 
 #if UNITY_EDITOR

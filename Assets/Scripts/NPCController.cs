@@ -8,6 +8,14 @@ using UnityEngine.AI;
 using UnityEditor;
 #endif
 
+public enum AfterPatrolAction
+{
+    PlayAnimation,
+    SitDown,
+    TalkToPlayer,
+    TalkToNPC
+}
+
 public class NPCController : MonoBehaviour
 {
 
@@ -47,6 +55,27 @@ public class NPCController : MonoBehaviour
     
     [Tooltip("Wait time after reaching a waypoint before moving to the next one.\nX = min, Y = max. Set both to the same value for a fixed wait.")]
     public Vector2 predefinedPatrolArrivePause = new Vector2(0.5f, 2.0f);
+
+    [Tooltip("If true, the patrol wraps back to the first waypoint after the last one. If false, the patrol ends at the last waypoint and the After Patrol Action runs.")]
+    public bool loopPatrol = true;
+
+    [Tooltip("If true, an animation trigger is played at each waypoint, chosen by how long the wait is.")]
+    public bool playWaitAnimations;
+    [Tooltip("Wait under 5 seconds (also used as the fallback).")]
+    public string waitAnimationDefault = "idle";
+    [Tooltip("Wait from 5 up to 10 seconds.")]
+    public string waitAnimation5To10 = "idle";
+    [Tooltip("Wait from 10 up to 15 seconds.")]
+    public string waitAnimation10To15 = "idle";
+    [Tooltip("Wait of 15 seconds or more.")]
+    public string waitAnimation15Plus = "idle";
+
+    [Tooltip("What the NPC does at the last waypoint when Loop Patrol is off.")]
+    public AfterPatrolAction afterPatrolAction = AfterPatrolAction.PlayAnimation;
+    public string afterPatrolAnimationTrigger = "idle";
+    [Tooltip("Optional. If empty, the first object tagged 'Player' is used.")]
+    public Transform afterPatrolPlayerTarget;
+    public NPC afterPatrolTalkNPC = NPC.Eimear_Scott;
     
     
     [Header("Seeking")] public float seekingSpeedMultiplier = 1.2f;
@@ -122,10 +151,9 @@ public class NPCController : MonoBehaviour
 
     [NonSerialized] public bool isPaused;
 
-    // Off-mesh link manual traversal
     private Coroutine _offMeshLinkCoroutine;
     private bool _isTraversingOffMeshLink;
-    private Vector3 _offMeshLinkFakeVelocity; // drives animator during traversal
+    private Vector3 _offMeshLinkFakeVelocity;
     public bool IsTraversingOffMeshLink => _isTraversingOffMeshLink;
     
     private enum PatrolAction
@@ -176,11 +204,9 @@ public class NPCController : MonoBehaviour
     public Vector3 AnimVelocitySmoothed { get => _animVelocitySmoothed; set => _animVelocitySmoothed = value; }
     public NPCTalkBehaviour Talk => _talk;
 
-    // ── Ladder pass-throughs (Sitting/Lying call these on npc directly) ────────
     public bool  IsTraversingLadder          => _ladder != null && _ladder.IsTraversingLadder;
     public float ladderApproachArriveDistance => _ladder != null ? _ladder.ladderApproachArriveDistance : 0.45f;
 
-    // ── Locomotion accessors for NPCLadderBehaviour ────────────────────────────
     public string LocomotionStateName => locomotionStateName;
     public int    LocomotionLayer     => locomotionLayer;
 
@@ -188,6 +214,7 @@ public class NPCController : MonoBehaviour
     private Vector3 _patrolDestination;
     private bool _hasPatrolDestination;
     private int _predefinedPatrolIndex;
+    private bool _patrolFinished;
 
     private float _stateTimer;
     private float _patrolChangeTimer;
@@ -221,13 +248,8 @@ public class NPCController : MonoBehaviour
     private float _renegotiateCooldownT;
     private Coroutine _sidestepCoroutine;
 
-    
-    
-
     [SerializeField] private bool hasStartupActions;
     [SerializeField] private bool startupActionsConcluded;
-    
-    
     
     public bool AgentReady() => agent != null && agent.isActiveAndEnabled && agent.enabled && agent.isOnNavMesh;
 
@@ -279,10 +301,6 @@ public class NPCController : MonoBehaviour
         bool ok = NavMesh.CalculatePath(startNav, destNav, areaMask, path);
         return ok && path.status == NavMeshPathStatus.PathComplete;
     }
-
-    // ── Ladder pass-throughs ───────────────────────────────────────────────────
-    // Full logic lives in NPCLadderBehaviour. These keep the public API stable
-    // so NPCSittingBehaviour and NPCLyingBehaviour need no changes.
 
     public bool TryFindLadderRoute(
         Vector3 destination, out Ladder ladder, out bool goingUp,
@@ -354,18 +372,14 @@ public class NPCController : MonoBehaviour
         if (!agent.enabled)
             agent.enabled = true;
 
-        // Stop navigation logic
         agent.isStopped = true;
         agent.ResetPath();
 
-        // Prevent NavMeshAgent from overriding transform movement
         agent.updatePosition = false;
         agent.updateRotation = false;
 
-        // Keep internal nav position synced
         agent.nextPosition = transform.position;
 
-        // Optional safety
         agent.velocity = Vector3.zero;
     }
 
@@ -379,14 +393,10 @@ public class NPCController : MonoBehaviour
 
         Vector3 bodyPos = transform.position;
 
-        // Find nearest valid navmesh position
         if (NavMesh.SamplePosition(bodyPos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
         {
-            // IMPORTANT:
-            // Warp updates the agent's INTERNAL navmesh position.
             agent.Warp(hit.position);
 
-            // Re-enable normal navmesh syncing
             agent.updatePosition = true;
             agent.updateRotation = true;
 
@@ -469,7 +479,6 @@ public class NPCController : MonoBehaviour
         DirectorEvents.OnNPCCommand += ExecuteNPCCommand;
         DirectorEvents.OnNPCUpperBodyAnimation += PlayUpperBodyTrigger;
         
-        
         var mgr = FindFirstObjectByType<NPCManager>();
         if (mgr != null) mgr.RegisterNPC(this);
         else Debug.LogWarning($"{name}: No NPCManager found during Awake.");
@@ -477,9 +486,6 @@ public class NPCController : MonoBehaviour
 
     public void Start()
     {
-
-        
-        
         if (animationController == null) animationController = GetComponentInChildren<Animator>();
         if (agent == null) agent = GetComponent<NavMeshAgent>();
 
@@ -494,8 +500,6 @@ public class NPCController : MonoBehaviour
         _lying?.Init(this);
         _talk?.Init(this);
         _combat?.Init(this);
-
-        //if (animationController != null) animationController.applyRootMotion = false;
 
         _spawnPoint = transform.position;
 
@@ -519,13 +523,9 @@ public class NPCController : MonoBehaviour
             EnterState(GetDefaultWanderState());
         }
 
-        
         StartCoroutine(StartupActions());
     }
 
-    
-    
-    
     private IEnumerator StartupActions()
     {
         yield return new WaitForSeconds(UnityEngine.Random.Range(0.1f, 0.5f));
@@ -566,14 +566,12 @@ public class NPCController : MonoBehaviour
                 yield break;
             }
 
-            // Only retry if system is idle (not already trying)
             if (phase == NPCSittingBehaviour.SitPhase.None)
             {
                 RequestSitDown();
             }
         }
     }
-    
     
     private void ExecuteNPCCommand(NPC npc, NPCState npcState)
     {
@@ -582,7 +580,6 @@ public class NPCController : MonoBehaviour
             EnterState(npcState);
         }
     }
-    
     
     void Update()
     {
@@ -673,7 +670,6 @@ public class NPCController : MonoBehaviour
         Vector3 startPos = transform.position;
         Vector3 endPos = data.endPos;
 
-        // Snap end position to navmesh surface
         if (NavMesh.SamplePosition(endPos, out NavMeshHit hit, snapToNavMeshRadius, NavMesh.AllAreas))
             endPos = hit.position;
 
@@ -685,7 +681,6 @@ public class NPCController : MonoBehaviour
         float duration = distance / Mathf.Max(0.01f, agent.speed);
         float elapsed = 0f;
 
-        // Pre-face the link direction before moving
         while (Mathf.Abs(Mathf.DeltaAngle(
                    transform.eulerAngles.y,
                    Quaternion.LookRotation(dirNorm, Vector3.up).eulerAngles.y)) > 8f)
@@ -697,7 +692,6 @@ public class NPCController : MonoBehaviour
             yield return null;
         }
 
-        // Walk across the link at moveSpeed
         _offMeshLinkFakeVelocity = dirNorm * agent.speed;
 
         while (elapsed < duration)
@@ -707,7 +701,7 @@ public class NPCController : MonoBehaviour
 
             Vector3 pos = Vector3.Lerp(startPos, endPos, t);
             transform.position = pos;
-            agent.nextPosition = pos; // keeps agent's internal position synced
+            agent.nextPosition = pos;
 
             transform.rotation = Quaternion.RotateTowards(
                 transform.rotation,
@@ -717,14 +711,12 @@ public class NPCController : MonoBehaviour
             yield return null;
         }
 
-        // Snap to end, complete link
         transform.position = endPos;
         agent.CompleteOffMeshLink();
         agent.nextPosition = endPos;
 
         _offMeshLinkFakeVelocity = Vector3.zero;
 
-        // One settle frame before releasing — prevents the FSM reading stale navmesh state
         yield return null;
 
         _isTraversingOffMeshLink = false;
@@ -798,7 +790,6 @@ public class NPCController : MonoBehaviour
     public void RequestStandUp()
     {
         if ((_state != NPCState.SeekingSeat && _state != NPCState.Sitting) || _sitting == null) return;
-        
         
         var p = _sitting.Phase;
 
@@ -1010,6 +1001,9 @@ public class NPCController : MonoBehaviour
             _talk?.UnregisterAsSpeaker();
 
         _state = next;
+        
+        if (next == NPCState.PredefinedPatrol) Debug.Log($"{name}: ENTER PredefinedPatrol from {prev}\n{System.Environment.StackTrace}");
+        
         _stateTimer = 0f;
 
         if (AgentReady()) agent.isStopped = false;
@@ -1041,6 +1035,7 @@ public class NPCController : MonoBehaviour
                 _hasPatrolDestination = false;
                 _patrolArriveTimer = 0f;
                 _predefinedPatrolIndex = 0;
+                _patrolFinished = false;
                 break;
 
             case NPCState.Alerted:
@@ -1158,11 +1153,6 @@ public class NPCController : MonoBehaviour
                 }
                 else
                 {
-                    // PredefinedPatrol deliberately excluded here.
-                    //
-                    // A predefined patrol should continue following its
-                    // waypoint sequence rather than being interrupted simply
-                    // because the NPC can see its target.
                     if (_state == NPCState.Patrolling ||
                         _state == NPCState.Seeking)
                     {
@@ -1381,25 +1371,36 @@ public class NPCController : MonoBehaviour
             return;
         }
 
-        // ── Already have a destination ──────────────────────────────────────
+        if (_patrolFinished)
+            return;
+
         if (_hasPatrolDestination)
         {
-            // First time we detect arrival → start the wait timer
             if (_patrolArriveTimer <= 0f && HasArrived(agent, arriveDistance))
             {
+                if (!loopPatrol && _predefinedPatrolIndex == GetLastValidWaypointIndex())
+                {
+                    _patrolFinished = true;
+                    agent.isStopped = true;
+                    ExecuteAfterPatrolAction();
+                    return;
+                }
+
                 float min = predefinedPatrolArrivePause.x;
                 float max = predefinedPatrolArrivePause.y;
-                if (max < min) max = min; // safety
+                if (max < min) max = min;
 
                 _patrolArriveTimer = (Mathf.Approximately(min, max))
-                    ? min // fixed wait
+                    ? min
                     : UnityEngine.Random.Range(min, max);
 
+                Debug.Log($"{name}: arrived at waypoint {_predefinedPatrolIndex}, waiting {_patrolArriveTimer:F1}s (pause range {predefinedPatrolArrivePause})");
                 agent.isStopped = true;
+
+                if (playWaitAnimations && TryPlayWaitAnimation(_patrolArriveTimer))
+                    return;
             }
 
-            // While waiting, stay stopped and count down
-            // (do NOT re-require HasArrived – that was the original bug)
             if (_patrolArriveTimer > 0f)
             {
                 agent.isStopped = true;
@@ -1418,7 +1419,6 @@ public class NPCController : MonoBehaviour
             }
         }
 
-        // ── Need a new destination ──────────────────────────────────────────
         if (!_hasPatrolDestination)
         {
             Transform wp = GetValidPredefinedWaypoint();
@@ -1466,6 +1466,142 @@ public class NPCController : MonoBehaviour
         return null;
     }
 
+    int GetLastValidWaypointIndex()
+    {
+        if (predefinedPatrolPoints == null) return -1;
+
+        for (int i = predefinedPatrolPoints.Count - 1; i >= 0; i--)
+        {
+            if (predefinedPatrolPoints[i] != null)
+                return i;
+        }
+
+        return -1;
+    }
+
+    bool TryPlayWaitAnimation(float waitSeconds)
+    {
+        int bucket = waitSeconds >= 15f ? 3
+                   : waitSeconds >= 10f ? 2
+                   : waitSeconds >= 5f ? 1
+                   : 0;
+
+        string trigger;
+
+        switch (bucket)
+        {
+            case 1:
+                trigger = waitAnimation5To10;
+                break;
+
+            case 2:
+                trigger = waitAnimation10To15;
+                break;
+
+            case 3:
+                trigger = waitAnimation15Plus;
+                break;
+
+            default:
+                trigger = waitAnimationDefault;
+                break;
+        }
+
+        return TryPlayTriggerSafe(trigger);
+    }
+
+    bool TryPlayTriggerSafe(string trigger)
+    {
+        if (string.IsNullOrWhiteSpace(trigger))
+            trigger = "idle";
+
+        if (animationController == null)
+            return false;
+
+        if (GetAnimatorParameterType(animationController, trigger) == null)
+        {
+            Debug.LogWarning($"{name}: Animator has no param '{trigger}'. Skipping animation.");
+            return false;
+        }
+
+        PlayTrigger(trigger);
+        return _isPlayingTriggeredAnimation;
+    }
+
+    void ExecuteAfterPatrolAction()
+    {
+        switch (afterPatrolAction)
+        {
+            case AfterPatrolAction.PlayAnimation:
+                TryPlayTriggerSafe(afterPatrolAnimationTrigger);
+                break;
+
+            case AfterPatrolAction.SitDown:
+                RequestSitDown();
+                break;
+
+            case AfterPatrolAction.TalkToPlayer:
+            {
+                Transform player = ResolvePlayerTransform();
+                BeginAfterPatrolTalk(player, null);
+                break;
+            }
+
+            case AfterPatrolAction.TalkToNPC:
+            {
+                NPCController other = ResolveNPC(afterPatrolTalkNPC);
+                if (other == null || other == this)
+                {
+                    Debug.LogWarning($"{name}: After-patrol talk target NPC '{afterPatrolTalkNPC}' not found or is self.");
+                    break;
+                }
+
+                BeginAfterPatrolTalk(other.transform, other);
+                break;
+            }
+
+            default:
+                break;
+        }
+    }
+
+    Transform ResolvePlayerTransform()
+    {
+        if (afterPatrolPlayerTarget != null)
+            return afterPatrolPlayerTarget;
+
+        GameObject playerObject = GameObject.FindGameObjectWithTag("Player");
+        if (playerObject != null)
+        {
+            afterPatrolPlayerTarget = playerObject.transform;
+            return afterPatrolPlayerTarget;
+        }
+
+        return null;
+    }
+
+    void BeginAfterPatrolTalk(Transform target, NPCController targetController)
+    {
+        if (target == null)
+        {
+            Debug.LogWarning($"{name}: After-patrol talk target not found.");
+            return;
+        }
+
+        InterruptAllTransientActions();
+        useStateMachine = true;
+
+        currentTarget = target;
+        _hasCommand = true;
+        _commandGoal = NPCState.Talk;
+
+        if (_talk != null)
+            _talk.TalkTargetController = targetController;
+
+        float d = Vector3.Distance(transform.position, target.position);
+        EnterState(d <= talkRange ? NPCState.Talk : NPCState.Approaching);
+    }
+
     void TickAlerted(float dt)
     {
         if (AgentReady()) agent.isStopped = true;
@@ -1496,7 +1632,6 @@ public class NPCController : MonoBehaviour
 
     void TickApproaching(float dt)
     {
-        
         bool shouldGoUp = false;
         
         if (!AgentReady()) return;
@@ -1557,13 +1692,11 @@ public class NPCController : MonoBehaviour
         _approachRepathTimer = Mathf.Max(0.05f, approachRepathInterval);
 
         Vector3 dest = currentTarget.position;
-        
 
         bool needLadder = _ladder != null && _ladder.NeedLadderForTarget(currentTarget, out shouldGoUp);
 
         if (_ladder != null && _ladder.useLadders && needLadder)
         {
-            
             if (TryFindLadderRoute(dest, out Ladder ladder, out bool routeGoingUp,
                     out Vector3 approachPoint, out Vector3 exitPoint, out NavMeshPath _))
             {
@@ -1700,7 +1833,6 @@ public class NPCController : MonoBehaviour
         }
         else if (allowLinkLocomotion)
         {
-            // Drive blend tree as if walking straight at full speed
             float speed01 = Mathf.Clamp01(_offMeshLinkFakeVelocity.magnitude / Mathf.Max(0.01f, moveSpeed));
             movingX = 0f;
             movingY = speed01;
@@ -1724,7 +1856,6 @@ public class NPCController : MonoBehaviour
         PlayTrigger(triggerNames[selectedTriggerIndex]);
     }
 
-// 1. In PlayTrigger — kill the auto-action coroutine before the trigger starts
     public void PlayTrigger(string triggerParam)
     {
         if (string.IsNullOrWhiteSpace(triggerParam))
@@ -1739,8 +1870,6 @@ public class NPCController : MonoBehaviour
             return;
         }
 
-        // Stop any autonomous patrol action — its coroutine calls EnterState
-        // which sets agent.isStopped = false, overriding TriggerRoutine's stop.
         if (_autoActionCoroutine != null)
         {
             StopCoroutine(_autoActionCoroutine);
@@ -1793,10 +1922,6 @@ public class NPCController : MonoBehaviour
         if (useStateMachine && !isPaused) ForceReturnToLocomotion();
     }
 
-    // ── Upper Body Animations ─────────────────────────────────────────────────
-    // Play on the UpperLayer only. Does not pause the FSM, stop the agent,
-    // or force the NPC to stand up first — safe to call while seated or lying.
-
     public void PlaySelectedUpperBodyTrigger()
     {
         if (upperBodyTriggerNames == null || upperBodyTriggerNames.Count == 0)
@@ -1821,8 +1946,6 @@ public class NPCController : MonoBehaviour
             Debug.LogWarning($"{name}: No Animator for upper body trigger."); return;
         }
 
-        // StopUpperBodyAnimation zeros the weight and clears flags — raw StopCoroutine
-        // does not, leaving weight=1 and _isPlayingUpperBodyAnimation=true on restart.
         StopUpperBodyAnimation();
         _upperBodyCoroutine = StartCoroutine(UpperBodyTriggerRoutine(triggerParam));
     }
@@ -1857,28 +1980,15 @@ public class NPCController : MonoBehaviour
             yield break;
         }
 
-        // ── Setup ─────────────────────────────────────────────────────────────
-        // StopUpperBodyAnimation() was already called by PlayUpperBodyTrigger so
-        // weight is 0 and state is clean. Set weight and yield ONE frame so Unity
-        // evaluates the layer at weight 1 before we read startHash.
-        // Do NOT call animationController.Update(0f) here — that re-evaluates the
-        // entire Animator mid-frame and corrupts internal trigger/transition state
-        // on repeated calls.
         _isPlayingUpperBodyAnimation = true;
         animationController.SetLayerWeight(layer, 1f);
         yield return null;
 
         int startHash = animationController.GetCurrentAnimatorStateInfo(layer).fullPathHash;
 
-        // Fire the trigger, then yield one more frame before polling — gives the
-        // Animator one Update cycle to register the parameter change.
         SetAnimatorParamOn(animationController, triggerParam, pType.Value);
         yield return null;
 
-        // ── Wait for transition to start ──────────────────────────────────────
-        // Use GetNextAnimatorStateInfo while IsInTransition to capture the DESTINATION
-        // hash — GetCurrentAnimatorStateInfo during a transition returns the source state
-        // (= startHash), which would cause the completion check to exit immediately.
         bool entered = false;
         int triggeredHash = startHash;
         float enterT = 0f;
@@ -1908,8 +2018,6 @@ public class NPCController : MonoBehaviour
             animationController.ResetTrigger(triggerParam);
         }
 
-        // ── Wait for entry transition to finish ───────────────────────────────
-        // Timeout prevents an infinite hang if the Animator never leaves transition.
         float transT = 0f;
         while (animationController.IsInTransition(layer) && transT < 2f)
         {
@@ -1917,11 +2025,9 @@ public class NPCController : MonoBehaviour
             yield return null;
         }
 
-        // ── Wait for the animation to play through ────────────────────────────
         float t = 0f;
         while (t < triggerMaxDuration)
         {
-            // The state machine already transitioned away on its own (e.g. Exit Time) — done.
             if (animationController.IsInTransition(layer))
             {
                 float exitTransT = 0f;
@@ -1942,10 +2048,6 @@ public class NPCController : MonoBehaviour
         if (triggerExitBuffer > 0f)
             yield return new WaitForSeconds(triggerExitBuffer);
 
-        // ── Return to idle state and zero weight ──────────────────────────────
-        // Crossfading to a designated return state before zeroing the weight prevents
-        // the layer from freezing on the last frame of the animation. Without this,
-        // startHash == triggeredHash on the next call, breaking transition detection.
         if (!string.IsNullOrEmpty(upperBodyReturnStateName))
         {
             animationController.CrossFadeInFixedTime(upperBodyReturnStateName, 0.12f, layer, 0f);
@@ -1981,7 +2083,7 @@ public class NPCController : MonoBehaviour
         {
             agent.isStopped = true;
             agent.ResetPath();
-            agent.enabled = false;   // full detach — prevents ALL navmesh simulation
+            agent.enabled = false;
         }
 
         if (animationController == null)
@@ -2228,8 +2330,6 @@ public class NPCController : MonoBehaviour
 
         if (!IsRecoveringBodyState()) return false;
 
-        // If we're only seeking a seat/bed and not actually seated/lying yet,
-        // don't queue behind a stand/wake animation that will never happen.
         if (_state == NPCState.SeekingSeat || _state == NPCState.SeekingBed)
             return false;
 
@@ -2392,7 +2492,6 @@ public class NPCController : MonoBehaviour
 
         if (agent.isOnNavMesh) return true;
 
-        // ── NEW: agent is mid-traversal; leave it alone ───────────────────────
         if (agent.isOnOffMeshLink) return true;
 
         if (!autoSnapToNavMeshOnGo)
@@ -2416,12 +2515,10 @@ public class NPCController : MonoBehaviour
         if (a == null || !a.isOnNavMesh || a.pathPending)
             return false;
 
-        // remainingDistance can be 0 or a tiny value even when hasPath becomes false
         float threshold = Mathf.Max(arriveDist, a.stoppingDistance);
         if (a.hasPath && !float.IsInfinity(a.remainingDistance))
             return a.remainingDistance <= threshold;
 
-        // Fallback: if we have no path but we are very close to the last destination
         return a.remainingDistance <= threshold ||
                (a.destination != Vector3.zero &&
                 Vector3.Distance(a.transform.position, a.destination) <= threshold + 0.15f);
@@ -2696,6 +2793,7 @@ public class NPCController : MonoBehaviour
         _hasPatrolDestination = false;
         _hasResumeDestination = false;
         _predefinedPatrolIndex = 0;
+        _patrolFinished = false;
 
         _resumeDestination = Vector3.zero;
         _patrolDestination = Vector3.zero;
@@ -2712,8 +2810,6 @@ public class NPCController : MonoBehaviour
 
         InterruptAllTransientActions(false);
 
-        // RegisteredAsSpeaker and TalkTargetController are not reset by InterruptAllTransientActions;
-        // clear them explicitly here.
         if (_talk != null)
         {
             _talk.RegisteredAsSpeaker = false;
@@ -2782,7 +2878,7 @@ public class NPCController : MonoBehaviour
         Debug.Log($"{name}: Respawned to spawn point {respawnPos}");
     }
     
-        private bool TryStartRandomPatrolAction()
+    private bool TryStartRandomPatrolAction()
     {
         List<PatrolAction> options = new List<PatrolAction>();
 
@@ -2925,7 +3021,6 @@ public class NPCController : MonoBehaviour
                 break;
         }
     }
-    
     
     private void TickPatrolMovementOnly(float dt, float speedMultiplier)
     {

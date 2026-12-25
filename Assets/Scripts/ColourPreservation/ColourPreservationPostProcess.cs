@@ -40,7 +40,8 @@ public sealed class ColourPreservationPostProcess : CustomPostProcessVolumeCompo
         Shader maskShader = Shader.Find(kMaskShaderName);
 
         if (maskShader != null) m_MaskMaterial = new Material(maskShader);
-        
+
+
         m_Mask = RTHandles.Alloc(
             Vector2.one,
             colorFormat: GraphicsFormat.R8_UNorm,
@@ -49,7 +50,7 @@ public sealed class ColourPreservationPostProcess : CustomPostProcessVolumeCompo
             useDynamicScale: true,
             name: "Colour Preservation Mask"
         );
-
+        
     }
 
     public override void Render(CommandBuffer cmd, HDCamera camera, RTHandle source, RTHandle destination)
@@ -145,6 +146,7 @@ public sealed class ColourPreservationPostProcess : CustomPostProcessVolumeCompo
         //         " renderers=" + rendererCount +
         //         " draws=" + drawCount +
         //         " useDepth=" + !ignoreDepth +
+        //         " intensity=" + intensity.value +
         //         " size=" + camera.actualWidth + "x" + camera.actualHeight +
         //         " target=" + (camera.camera.targetTexture != null ? camera.camera.targetTexture.name : "none"));
         // }

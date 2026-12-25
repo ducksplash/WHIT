@@ -432,6 +432,11 @@ public class Player : MonoBehaviour
                 spawnRotation = GameMaster.Instance.SPAWNROTROARKINSIDE;
                 break;
 
+            case GAMELEVEL.TheBloodTub:
+                spawnPoint = GameMaster.Instance.SPAWNPOINTTHEBLOODTUB;
+                spawnRotation = GameMaster.Instance.SPAWNROTTHEBLOODTUB;
+                break;
+
             default:
                 spawnPoint = GameMaster.Instance.SPAWNPOINTNORASFLAT;
                 spawnRotation = GameMaster.Instance.SPAWNROTNORASFLAT;
@@ -456,14 +461,14 @@ public class Player : MonoBehaviour
         
         
         
-        Debug.Log($"Spawned at {spawnPoint} with rotation {spawnRotation}");
+        //Debug.Log($"Spawned at {spawnPoint} with rotation {spawnRotation}");
     }
 
     
 
     public void SpawnOverride(Vector3 spawnPoint)
     {
-        Debug.Log("SpawnOverride!");
+        //Debug.Log("SpawnOverride!");
         
         
         Vector3 spawnRotation = Vector3.zero;
@@ -485,7 +490,7 @@ public class Player : MonoBehaviour
         GameMaster.Instance.NoraManager.IsDead = false;
         GameMaster.Instance.PLAYERBUSY = false;
 
-        Debug.Log($"Spawned at {spawnPoint} with rotation {spawnRotation}");
+        //Debug.Log($"Spawned at {spawnPoint} with rotation {spawnRotation}");
     }
 
 
@@ -550,7 +555,7 @@ public class Player : MonoBehaviour
 
     private void EnterDebugCamera()
     {
-        Debug.Log("debug cam on");
+        //Debug.Log("debug cam on");
 
         if (FirstPersonCamera != null && FirstPersonCamera.enabled)
         {
@@ -582,7 +587,7 @@ public class Player : MonoBehaviour
     
     private void ExitDebugCamera()
     {
-        Debug.Log("debug cam off");
+        //Debug.Log("debug cam off");
 
         if (DebugCam != null)
         {

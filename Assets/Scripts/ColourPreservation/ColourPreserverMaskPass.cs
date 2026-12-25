@@ -1,8 +1,10 @@
+using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.HighDefinition;
 using UnityEngine.Experimental.Rendering;
 
+[Serializable]
 public class ColourPreserverMaskPass : CustomPass
 {
     [SerializeField] private Shader maskShader;

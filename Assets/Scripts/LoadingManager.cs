@@ -205,10 +205,10 @@ public class LoadingManager : MonoBehaviour
 
         fadeCanvas.alpha = targetAlpha;
         _fadeCo = null;
-        
+
+        yield return new WaitForEndOfFrame();
         
         GameMaster.Instance.FromGreyscaleToColour();
-        
     }
 
     

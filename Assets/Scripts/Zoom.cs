@@ -91,7 +91,7 @@ public class Zoom : MonoBehaviour
         EventManager.OnCrouch += OnCrouch;
         EventManager.OnUnCrouch += OnUncrouch;
 
-        thirdPersonOverride.action.started += ctx => ThirdPersonEnabled = true;
+        thirdPersonOverride.action.performed += ToggleThirdPerson;
         
     }
 
@@ -104,6 +104,12 @@ public class Zoom : MonoBehaviour
     private void OnUncrouch()
     {
         _forceFirstPersonMode = false;
+    }
+
+    private void ToggleThirdPerson(InputAction.CallbackContext callbackContext)
+    {
+        ThirdPersonEnabled = !ThirdPersonEnabled;
+        GameMaster.Instance.PauseManager.UnpauseGame();
     }
 
     private void Start()

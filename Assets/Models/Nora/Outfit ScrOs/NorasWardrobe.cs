@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using Random = UnityEngine.Random;
 #if UNITY_EDITOR
 using UnityEditor;
@@ -383,7 +385,8 @@ public class NorasWardrobe : MonoBehaviour
         OutfitType.Storyline,
         OutfitType.Special,
         OutfitType.NightOut,
-        OutfitType.Main
+        OutfitType.Main,
+        OutfitType.Deleted
     };
 
     private List<OutfitName> _inspectorOrderedOutfits;
@@ -457,7 +460,7 @@ public class NorasWardrobe : MonoBehaviour
         Outfit data = GetOutfit(outfit);
 
         if (data == null) { return false; }
-        if (data.MarkedForDeletion) { return false; }
+        if (data.outfitType == OutfitType.Deleted) { return false; }
 
         return !IsOutfitBurned(outfit);
     }
@@ -1645,7 +1648,7 @@ public class NorasWardrobe : MonoBehaviour
             case Eyes.Default: if (DefaultEyes != null) { DefaultEyes.enabled = true; } break;
             case Eyes.Sun: if (SunEyes != null) { SunEyes.enabled = true; } break;
             case Eyes.Lightning: if (LightningEyes != null) { LightningEyes.enabled = true; } break;
-            case Eyes.Butterfly: if (ButterflyEyes != null) { ButterflyEyes.enabled = true; } break;
+            case Eyes.Papilio: if (ButterflyEyes != null) { ButterflyEyes.enabled = true; } break;
             case Eyes.Cloud: if (CloudEyes != null) { CloudEyes.enabled = true; } break;
             case Eyes.Invisible: if (InvisibleEyes != null) { InvisibleEyes.enabled = true; } break;
             case Eyes.DemonEyes: if (DemonEyesEyes != null) { DemonEyesEyes.enabled = true; } break;
@@ -1664,7 +1667,7 @@ public class NorasWardrobe : MonoBehaviour
             case Eyes.Default: if (DefaultEyesPreview != null) { DefaultEyesPreview.enabled = true; } break;
             case Eyes.Sun: if (SunEyesPreview != null) { SunEyesPreview.enabled = true; } break;
             case Eyes.Lightning: if (LightningEyesPreview != null) { LightningEyesPreview.enabled = true; } break;
-            case Eyes.Butterfly: if (ButterflyEyesPreview != null) { ButterflyEyesPreview.enabled = true; } break;
+            case Eyes.Papilio: if (ButterflyEyesPreview != null) { ButterflyEyesPreview.enabled = true; } break;
             case Eyes.Cloud: if (CloudEyesPreview != null) { CloudEyesPreview.enabled = true; } break;
             case Eyes.Invisible: if (InvisibleEyesPreview != null) { InvisibleEyesPreview.enabled = true; } break;
             case Eyes.DemonEyes: if (DemonEyesEyesPreview != null) { DemonEyesEyesPreview.enabled = true; } break;
@@ -1700,7 +1703,7 @@ public class NorasWardrobe : MonoBehaviour
         HideAllWings();
         switch (wings)
         {
-            case WingsName.Butterfly: if (ButterflyWings != null) { ButterflyWings.enabled = true; } break;
+            case WingsName.Papilio: if (ButterflyWings != null) { ButterflyWings.enabled = true; } break;
             case WingsName.AngelWings: if (AngelWings != null) { AngelWings.enabled = true; } break;
             case WingsName.WingPlaceholder2: if (WingPlaceholder2 != null) { WingPlaceholder2.enabled = true; } break;
             case WingsName.WingPlaceholder3: if (WingPlaceholder3 != null) { WingPlaceholder3.enabled = true; } break;
@@ -1715,7 +1718,7 @@ public class NorasWardrobe : MonoBehaviour
         HideAllWingsPreview();
         switch (wings)
         {
-            case WingsName.Butterfly: if (ButterflyWingsPreview != null) { ButterflyWingsPreview.enabled = true; } break;
+            case WingsName.Papilio: if (ButterflyWingsPreview != null) { ButterflyWingsPreview.enabled = true; } break;
             case WingsName.AngelWings: if (AngelWingsPreview != null) { AngelWingsPreview.enabled = true; } break;
             case WingsName.WingPlaceholder2: if (WingPlaceholder2Preview != null) { WingPlaceholder2Preview.enabled = true; } break;
             case WingsName.WingPlaceholder3: if (WingPlaceholder3Preview != null) { WingPlaceholder3Preview.enabled = true; } break;
@@ -2022,7 +2025,7 @@ public class NorasWardrobe : MonoBehaviour
                             continue;
                         }
 
-                        if (outfit.MarkedForDeletion)
+                        if (outfit.outfitType == OutfitType.Deleted)
                         {
                             continue;
                         }
@@ -2084,7 +2087,7 @@ public class NorasWardrobe : MonoBehaviour
     {
         var data = GetOutfit(outfit);
         if (data == null) { return true; }
-        if (data.MarkedForDeletion) { return false; }
+        if (data.outfitType == OutfitType.Deleted) { return false; }
         return data.SpawnAs;
     }
 
@@ -2241,7 +2244,7 @@ public class NorasWardrobe : MonoBehaviour
             "\n<size=11> </size>\nType: " + data.outfitType +
             "\n<size=11> </size>\nCluster Band: " + data.outfitBand +
             "\n<size=11> </size>\nSpawnable: " + (data.SpawnAs ? "<b>True</b>" : "False") +
-            "\n<size=11> </size>\nDeleted: " + (data.MarkedForDeletion ? "<b>True</b>" : "False") +
+            "\n<size=11> </size>\nDeleted: " + (data.outfitType == OutfitType.Deleted ? "<b>True</b>" : "False") +
             "\n<size=11> </size>\nBurned: " + (IsOutfitBurned(outfit) ? "<b>True</b>" : "False") +
             "\n<size=11> </size>\nHair: " + data.Hair +
             "\n<size=11> </size>\nShoes: " + data.Shoes +
@@ -2251,7 +2254,7 @@ public class NorasWardrobe : MonoBehaviour
             "\n<size=11> </size>\nDescription: " + data.OutfitDescription +
             "\n<size=11> </size>\nAbout: " + data.OutfitNoraAbout;
 
-        EventManager.OutfitWasChanged(OutfitDebugText, data.MarkedForDeletion);
+        EventManager.OutfitWasChanged(OutfitDebugText, data.outfitType == OutfitType.Deleted);
         
     }
     
@@ -2319,11 +2322,34 @@ public class NorasWardrobe : MonoBehaviour
         currentOutfit = OutfitName.None;
     }
 
-    private OutfitName PickRandom(OutfitName[] pool)
+    private OutfitName PickRandom(OutfitName[] pool, bool requireSpawnable = true)
     {
-        OutfitName[] eligible = pool.Where(o => IsOutfitSpawnable(o) && o != currentOutfit).ToArray();
+        OutfitName[] eligible = pool
+            .Where(o =>
+            {
+                Outfit data = GetOutfit(o);
+
+                if (data == null || data.outfitType == OutfitType.Deleted)
+                    return false;
+
+                return (!requireSpawnable || data.SpawnAs) && o != currentOutfit;
+            })
+            .ToArray();
+
         if (eligible.Length == 0)
-            eligible = pool.Where(o => IsOutfitSpawnable(o)).ToArray();
+        {
+            eligible = pool
+                .Where(o =>
+                {
+                    Outfit data = GetOutfit(o);
+
+                    if (data == null || data.outfitType == OutfitType.Deleted)
+                        return false;
+
+                    return !requireSpawnable || data.SpawnAs;
+                })
+                .ToArray();
+        }
 
         if (eligible.Length == 0)
             return currentOutfit;
@@ -2378,9 +2404,49 @@ public class NorasWardrobe : MonoBehaviour
             return;
         }
 
-        SwitchToOutfit(PickRandom(pool));
+        bool requireSpawnable =
+            type != OutfitType.Storyline &&
+            type != OutfitType.Pyjamas &&
+            type != OutfitType.Undergarments;
+
+        SwitchToOutfit(PickRandom(pool, requireSpawnable));
+    }
+    public void SetRandomOutfitOfBand(OutfitBand band)
+    {
+        List<OutfitName> pool = GetBandPool(band, false);
+
+        if (pool.Count == 0)
+        {
+            Debug.LogWarning($"NorasWardrobe: No spawnable outfits found in Band {band}");
+            return;
+        }
+
+        SwitchToOutfit(PickRandom(pool.ToArray()));
     }
 
+    public void SetRandomDeletedOutfit()
+    {
+        OutfitName[] pool = Outfits
+            .Where(o => o != null &&
+                        o.thisOutfit != OutfitName.None &&
+                        (o.outfitType == OutfitType.Deleted))
+            .Select(o => o.thisOutfit)
+            .Distinct()
+            .ToArray();
+
+        if (pool.Length == 0)
+        {
+            Debug.LogWarning("NorasWardrobe: No deleted or marked-for-deletion outfits found.");
+            return;
+        }
+
+        OutfitName[] eligible = pool.Where(o => o != currentOutfit).ToArray();
+
+        if (eligible.Length == 0)
+            eligible = pool;
+
+        SwitchToOutfit(eligible[Random.Range(0, eligible.Length)]);
+    }
 
     public void SetRandomOutfitOfTypeAndBand(OutfitType type, OutfitBand outfitBand = OutfitBand.A)
     {
@@ -2600,7 +2666,8 @@ public class NorasWardrobeEditor : Editor
         TypeSpecial,
         TypeStoryline,
         TypeUndergarments,
-        MarkedForDeletion
+        MarkedForDeletion,
+        TypeDeleted
     }
 
     private OutfitFilter _filter = OutfitFilter.All;
@@ -2608,6 +2675,10 @@ public class NorasWardrobeEditor : Editor
     private OutfitName? _pendingPreviewOutfit;
     private string _outfitSearchText = string.Empty;
     private Rect _searchAreaRect;
+
+    private bool _usageStatsFoldout;
+    private bool _usageIncludeDeleted;
+    private readonly Dictionary<string, bool> _usageFoldouts = new Dictionary<string, bool>();
 
     private void OnEnable()
     {
@@ -2659,6 +2730,7 @@ public class NorasWardrobeEditor : Editor
             case OutfitFilter.TypeSpecial: return "Only Type: Special";
             case OutfitFilter.TypeStoryline: return "Only Type: Storyline";
             case OutfitFilter.TypeUndergarments: return "Only Type: Undergarments";
+            case OutfitFilter.TypeDeleted: return "Only Type: Deleted";
             case OutfitFilter.MarkedForDeletion: return "Only Marked For Deletion";
             default: return "All";
         }
@@ -2685,7 +2757,7 @@ public class NorasWardrobeEditor : Editor
             case OutfitFilter.TypeSpecial: return o => o.outfitType == OutfitType.Special;
             case OutfitFilter.TypeStoryline: return o => o.outfitType == OutfitType.Storyline;
             case OutfitFilter.TypeUndergarments: return o => o.outfitType == OutfitType.Undergarments;
-            case OutfitFilter.MarkedForDeletion: return o => o.MarkedForDeletion;
+            case OutfitFilter.TypeDeleted: return o => o.outfitType == OutfitType.Deleted;
             default: return null;
         }
     }
@@ -2723,6 +2795,7 @@ public class NorasWardrobeEditor : Editor
             AddFilterMenuItem(menu, OutfitFilter.TypeSpecial);
             AddFilterMenuItem(menu, OutfitFilter.TypeStoryline);
             AddFilterMenuItem(menu, OutfitFilter.TypeUndergarments);
+            AddFilterMenuItem(menu, OutfitFilter.TypeDeleted);
             menu.AddSeparator("");
             AddFilterMenuItem(menu, OutfitFilter.MarkedForDeletion);
             menu.ShowAsContext();
@@ -2816,7 +2889,7 @@ public class NorasWardrobeEditor : Editor
         EditorGUILayout.BeginVertical(boxStyle);
         
         DrawOutfitStats(me,  boxStyle,statsTitle, statsStyle, statsbuttonStyle);
-
+        
         EditorGUILayout.Space();
         
 
@@ -2861,11 +2934,14 @@ public class NorasWardrobeEditor : Editor
         DrawOutfitTypeSection(me, clearAllStyle, "Undergarments", OutfitType.Undergarments, Color.red);
 
         EditorGUILayout.Space();
+        DrawOutfitTypeSection(me, clearAllStyle, "Deleted Outfits", OutfitType.Deleted, new Color(0.4f, 0.4f, 0.4f));
+
+        EditorGUILayout.Space();
         GUI.backgroundColor = Color.yellow;
 
         EditorGUILayout.LabelField("Wings", EditorStyles.boldLabel);
         DrawButtonRow(me, clearAllStyle,
-            ("Butterfly", () => me.SetWings(WingsName.Butterfly)),
+            ("Papilio", () => me.SetWings(WingsName.Papilio)),
             ("AngelWings", () => me.SetWings(WingsName.AngelWings)),
             ("WingPlaceholder2", () => me.SetWings(WingsName.WingPlaceholder2)));
         DrawButtonRow(me, clearAllStyle,
@@ -2966,7 +3042,7 @@ public class NorasWardrobeEditor : Editor
 
         EditorGUILayout.LabelField("Necklace", EditorStyles.boldLabel);
         DrawButtonRow(me, clearAllStyle,
-            ("Butterfly", () => me.SetNecklace(NecklaceName.Butterfly)),
+            ("Papilio", () => me.SetNecklace(NecklaceName.Butterfly)),
             ("Pearls", () => me.SetNecklace(NecklaceName.Pearls)),
             ("Cross", () => me.SetNecklace(NecklaceName.Cross)));
         DrawButtonRow(me, clearAllStyle,
@@ -3049,7 +3125,7 @@ public class NorasWardrobeEditor : Editor
             ("Sun", () => me.SetEyes(Eyes.Sun)),
             ("Lightning", () => me.SetEyes(Eyes.Lightning)));
         DrawButtonRow(me, clearAllStyle,
-            ("Butterfly", () => me.SetEyes(Eyes.Butterfly)),
+            ("Papilio", () => me.SetEyes(Eyes.Papilio)),
             ("Cloud", () => me.SetEyes(Eyes.Cloud)),
             ("Invisible", () => me.SetEyes(Eyes.Invisible)));
         DrawButtonRow(me, clearAllStyle,
@@ -3114,12 +3190,187 @@ public class NorasWardrobeEditor : Editor
         GUI.backgroundColor = Color.white;
 
         EditorGUILayout.LabelField("Random Outfits", EditorStyles.boldLabel);
-        DrawButtonRow(me, clearAllStyle, ("Random Work", () => me.SetRandomOutfitOfType(OutfitType.Work)), ("Random Main", () => me.SetRandomOutfitOfType(OutfitType.Main)));
-        DrawButtonRow(me, clearAllStyle, ("Random Night Out", () => me.SetRandomOutfitOfType(OutfitType.NightOut)), ("Random Pyjamas", () => me.SetRandomOutfitOfType(OutfitType.Pyjamas)));
-        DrawButtonRow(me, clearAllStyle, ("Random Storyline", () => me.SetRandomOutfitOfType(OutfitType.Storyline)), ("Random Undergarments", () => me.SetRandomOutfitOfType(OutfitType.Undergarments)));
-        DrawButtonRow(me, clearAllStyle, ("Random Special Outfit", () => me.SetRandomOutfitOfType(OutfitType.Special)));
+        DrawOutfitActionButtonRow(me, clearAllStyle, ("Random Work", () => me.SetRandomOutfitOfType(OutfitType.Work)), ("Random Main", () => me.SetRandomOutfitOfType(OutfitType.Main)));
+        DrawOutfitActionButtonRow(me, clearAllStyle, ("Random Night Out", () => me.SetRandomOutfitOfType(OutfitType.NightOut)), ("Random Pyjamas", () => me.SetRandomOutfitOfType(OutfitType.Pyjamas)));
+        DrawOutfitActionButtonRow(me, clearAllStyle, ("Random Storyline", () => me.SetRandomOutfitOfType(OutfitType.Storyline)), ("Random Undergarments", () => me.SetRandomOutfitOfType(OutfitType.Undergarments)));
+        DrawOutfitActionButtonRow(me, clearAllStyle, ("Random Special Outfit", () => me.SetRandomOutfitOfType(OutfitType.Special)));
+        DrawOutfitActionButtonRow(me, clearAllStyle, ("Pick Random Band A", () => me.SetRandomOutfitOfBand(OutfitBand.A)), ("Pick Random Band B", () => me.SetRandomOutfitOfBand(OutfitBand.B)), ("Pick Random Band C", () => me.SetRandomOutfitOfBand(OutfitBand.C)), ("Pick Random Band D", () => me.SetRandomOutfitOfBand(OutfitBand.D)));
+        DrawOutfitActionButtonRow(me, clearAllStyle, ("Pick Random Band E", () => me.SetRandomOutfitOfBand(OutfitBand.E)), ("Pick Random Band F", () => me.SetRandomOutfitOfBand(OutfitBand.F)), ("Pick Random Band G", () => me.SetRandomOutfitOfBand(OutfitBand.G)), ("Pick Random Band H", () => me.SetRandomOutfitOfBand(OutfitBand.H)));
+        DrawOutfitActionButtonRow(me, clearAllStyle, ("Pick Random Deleted", () => me.SetRandomDeletedOutfit()));
+        
+        
         EditorGUILayout.EndVertical();
         DrawDefaultInspector();
+    }
+
+    private void DrawUsageStats(NorasWardrobe me, GUIStyle statStyle)
+    {
+        GUIStyle foldoutStyle = new GUIStyle(EditorStyles.foldout)
+        {
+            fontStyle = FontStyle.Bold,
+            fontSize = 14
+        };
+        foldoutStyle.normal.textColor = Color.white;
+        foldoutStyle.onNormal.textColor = Color.white;
+        foldoutStyle.focused.textColor = Color.white;
+        foldoutStyle.onFocused.textColor = Color.white;
+        foldoutStyle.active.textColor = Color.white;
+        foldoutStyle.onActive.textColor = Color.white;
+
+        GUIStyle wrapStyle = new GUIStyle(statStyle) { wordWrap = true };
+
+        _usageStatsFoldout = EditorGUILayout.Foldout(_usageStatsFoldout, "Item Usage Stats", true, foldoutStyle);
+        if (!_usageStatsFoldout) { return; }
+
+        _usageIncludeDeleted = EditorGUILayout.ToggleLeft("Include outfits of type Deleted", _usageIncludeDeleted, wrapStyle);
+
+        List<Outfit> outfits = (me.Outfits ?? new List<Outfit>())
+            .Where(o => o != null && o.thisOutfit != OutfitName.None && (_usageIncludeDeleted || o.outfitType != OutfitType.Deleted))
+            .ToList();
+
+        EditorGUILayout.LabelField($"Counting {outfits.Count} outfits", wrapStyle);
+
+        DrawUsageCategory("Hair", outfits, o => o.Hair, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Body", outfits, o => o.Body, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Glasses", outfits, o => o.Glasses, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Shoes", outfits, o => o.Shoes, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Necklace", outfits, o => o.Necklace, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Eyes", outfits, o => o.Eyes, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Hat", outfits, o => o.Hat, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Wings", outfits, o => o.Wings, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Apron", outfits, o => o.Apron, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Choker", outfits, o => o.Choker, foldoutStyle, wrapStyle);
+        DrawUsageCategory("Vice", outfits, o => o.Vice, foldoutStyle, wrapStyle);
+
+        DrawUnusedItems(outfits, foldoutStyle, wrapStyle);
+    }
+
+    private void DrawUnusedItems(List<Outfit> outfits, GUIStyle foldoutStyle, GUIStyle statStyle)
+    {
+        _usageFoldouts.TryGetValue("Unused", out bool open);
+        open = EditorGUILayout.Foldout(open, "Unused", true, foldoutStyle);
+        _usageFoldouts["Unused"] = open;
+        if (!open) { return; }
+
+        EditorGUI.indentLevel++;
+
+        DrawUnusedLine("Hair", GetUnusedNames(outfits, o => o.Hair), statStyle);
+        DrawUnusedLine("Body", GetUnusedNames(outfits, o => o.Body), statStyle);
+        DrawUnusedLine("Glasses", GetUnusedNames(outfits, o => o.Glasses), statStyle);
+        DrawUnusedLine("Shoes", GetUnusedNames(outfits, o => o.Shoes), statStyle);
+        DrawUnusedLine("Necklace", GetUnusedNames(outfits, o => o.Necklace), statStyle);
+        DrawUnusedLine("Eyes", GetUnusedNames(outfits, o => o.Eyes), statStyle);
+        DrawUnusedLine("Hat", GetUnusedNames(outfits, o => o.Hat), statStyle);
+        DrawUnusedLine("Wings", GetUnusedNames(outfits, o => o.Wings), statStyle);
+        DrawUnusedLine("Apron", GetUnusedNames(outfits, o => o.Apron), statStyle);
+        DrawUnusedLine("Choker", GetUnusedNames(outfits, o => o.Choker), statStyle);
+        DrawUnusedLine("Vice", GetUnusedNames(outfits, o => o.Vice), statStyle);
+
+        EditorGUI.indentLevel--;
+    }
+
+    private static List<string> GetUnusedNames<T>(List<Outfit> outfits, Func<Outfit, T> selector) where T : struct
+    {
+        HashSet<T> used = new HashSet<T>(outfits.Select(selector));
+
+        return System.Enum.GetValues(typeof(T)).Cast<T>()
+            .Where(v => v.ToString() != "None" && !used.Contains(v))
+            .Select(v => v.ToString())
+            .ToList();
+    }
+
+    private static void DrawUnusedLine(string category, List<string> names, GUIStyle statStyle)
+    {
+        if (names.Count == 0)
+        {
+            EditorGUILayout.LabelField($"{category}: all items used", statStyle);
+            return;
+        }
+
+        EditorGUILayout.LabelField($"{category} ({names.Count} unused): {string.Join(", ", names)}", statStyle);
+    }
+
+    private void DrawUsageCategory<T>(string title, List<Outfit> outfits, Func<Outfit, T> selector, GUIStyle foldoutStyle, GUIStyle statStyle) where T : struct
+    {
+        _usageFoldouts.TryGetValue(title, out bool open);
+        open = EditorGUILayout.Foldout(open, title, true, foldoutStyle);
+        _usageFoldouts[title] = open;
+        if (!open) { return; }
+
+        Dictionary<T, List<Outfit>> groups = outfits.GroupBy(selector).ToDictionary(g => g.Key, g => g.ToList());
+
+        List<T> values = System.Enum.GetValues(typeof(T)).Cast<T>()
+            .Where(v => v.ToString() != "None")
+            .OrderByDescending(v => groups.ContainsKey(v) ? groups[v].Count : 0)
+            .ThenBy(v => v.ToString())
+            .ToList();
+
+        OutfitBand[] bands = (OutfitBand[])System.Enum.GetValues(typeof(OutfitBand));
+        OutfitType[] types = (OutfitType[])System.Enum.GetValues(typeof(OutfitType));
+
+        EditorGUI.indentLevel++;
+
+        foreach (T value in values)
+        {
+            List<Outfit> users;
+            if (!groups.TryGetValue(value, out users)) { users = new List<Outfit>(); }
+
+            string itemKey = title + "/" + value;
+            string itemLabel = users.Count == 0
+                ? $"{value}: unused"
+                : $"{value}: {users.Count}";
+
+            if (users.Count == 0)
+            {
+                EditorGUILayout.LabelField(itemLabel, statStyle);
+                continue;
+            }
+
+            _usageFoldouts.TryGetValue(itemKey, out bool itemOpen);
+            itemOpen = EditorGUILayout.Foldout(itemOpen, itemLabel, true, foldoutStyle);
+            _usageFoldouts[itemKey] = itemOpen;
+            if (!itemOpen) { continue; }
+
+            EditorGUI.indentLevel++;
+
+            string bandsKey = itemKey + "/Bands";
+            _usageFoldouts.TryGetValue(bandsKey, out bool bandsOpen);
+            bandsOpen = EditorGUILayout.Foldout(bandsOpen, "Bands", true, foldoutStyle);
+            _usageFoldouts[bandsKey] = bandsOpen;
+
+            if (bandsOpen)
+            {
+                EditorGUI.indentLevel++;
+                foreach (OutfitBand band in bands)
+                {
+                    int count = users.Count(u => u.outfitBand == band);
+                    if (count > 0) { EditorGUILayout.LabelField($"{band}: {count}", statStyle); }
+                }
+
+                EditorGUI.indentLevel--;
+            }
+
+            string typesKey = itemKey + "/Types";
+            _usageFoldouts.TryGetValue(typesKey, out bool typesOpen);
+            typesOpen = EditorGUILayout.Foldout(typesOpen, "Types", true, foldoutStyle);
+            _usageFoldouts[typesKey] = typesOpen;
+
+            if (typesOpen)
+            {
+                EditorGUI.indentLevel++;
+                foreach (OutfitType type in types)
+                {
+                    int count = users.Count(u => u.outfitType == type);
+                    if (count > 0) { EditorGUILayout.LabelField($"{type}: {count}", statStyle); }
+                }
+
+                EditorGUI.indentLevel--;
+            }
+
+            EditorGUI.indentLevel--;
+        }
+
+        EditorGUI.indentLevel--;
     }
 
     private void DrawOutfitSearch(NorasWardrobe me, GUIStyle titleStyle, GUIStyle labelStyle)
@@ -3221,12 +3472,12 @@ public class NorasWardrobeEditor : Editor
 
     private static int CountCanSpawn(List<Outfit> outfits, OutfitType? type = null)
     {
-        return outfits.Count(o => o.SpawnAs && !o.MarkedForDeletion && (type == null || o.outfitType == type));
+        return outfits.Count(o => o.SpawnAs && o.outfitType != OutfitType.Deleted && (type == null || o.outfitType == type));
     }
 
     private static int CountByBand(List<Outfit> outfits, OutfitBand band)
     {
-        return outfits.Count(o => o.outfitBand == band && !o.MarkedForDeletion);
+        return outfits.Count(o => o.outfitBand == band && o.outfitType != OutfitType.Deleted);
     }
 
     private static int CountTotalByBand(List<Outfit> outfits, OutfitBand band)
@@ -3236,20 +3487,20 @@ public class NorasWardrobeEditor : Editor
 
     private static int CountMarkedByBand(List<Outfit> outfits, OutfitBand band)
     {
-        return outfits.Count(o => o.outfitBand == band && o.MarkedForDeletion);
+        return outfits.Count(o => o.outfitBand == band && o.outfitType != OutfitType.Deleted);
     }
 
     private static int CountSpawnableByBand(List<Outfit> outfits, OutfitBand band)
     {
-        return outfits.Count(o => o.outfitBand == band && o.SpawnAs && !o.MarkedForDeletion);
+        return outfits.Count(o => o.outfitBand == band && o.SpawnAs && o.outfitType != OutfitType.Deleted && o.outfitType != OutfitType.Deleted);
     }
 
     private static int CountMarkedForDeletion(List<Outfit> outfits)
     {
-        return outfits.Count(o => o.MarkedForDeletion);
+        return outfits.Count(o => o.outfitType == OutfitType.Deleted);
     }
 
-    private static void DrawOutfitStats(NorasWardrobe me, GUIStyle boxStyle, GUIStyle titleStyle, GUIStyle statStyle, GUIStyle buttonStyle)
+    private void DrawOutfitStats(NorasWardrobe me, GUIStyle boxStyle, GUIStyle titleStyle, GUIStyle statStyle, GUIStyle buttonStyle)
     {
         var outfits = (me.Outfits ?? new List<Outfit>()).Where(o => o != null && o.thisOutfit != OutfitName.None).ToList();
 
@@ -3294,6 +3545,10 @@ public class NorasWardrobeEditor : Editor
         EditorGUILayout.LabelField($"Total {outfits.Count} Outfits", statStyle);
         EditorGUILayout.LabelField($"Current Outfit ID: {me.currentOutfit}", statStyle);
 
+        
+        DrawUsageStats(me, statStyle);
+
+        
         EditorGUILayout.Space();
         EditorGUILayout.BeginHorizontal();
 
@@ -3375,6 +3630,7 @@ public class NorasWardrobeEditor : Editor
                 {
                     me.ApplyPreviewOutfit(outfitName);
                     _pendingPreviewOutfit = null;
+                    SelectOutfitAsset(me);
                     EditorUtility.SetDirty(me);
                 }
                 if (GUILayout.Button("Cancel", style, GUILayout.Height(ButtonHeight), GUILayout.Width(halfWidth)))
@@ -3412,6 +3668,25 @@ public class NorasWardrobeEditor : Editor
         return (totalWidth - totalSpacing) / columnCount;
     }
 
+    private static void DrawOutfitActionButtonRow(NorasWardrobe me, GUIStyle style, params (string Label, System.Action OnClick)[] buttons)
+    {
+        if (buttons == null || buttons.Length == 0) { return; }
+
+        float buttonWidth = GetButtonWidth(buttons.Length);
+
+        EditorGUILayout.BeginHorizontal();
+        foreach (var button in buttons)
+        {
+            if (GUILayout.Button(button.Label, style, GUILayout.Height(ButtonHeight), GUILayout.Width(buttonWidth)))
+            {
+                button.OnClick();
+                SelectOutfitAsset(me);
+                EditorUtility.SetDirty(me);
+            }
+        }
+        EditorGUILayout.EndHorizontal();
+    }
+
     private static void DrawButtonRow(NorasWardrobe me, GUIStyle style, params (string Label, System.Action OnClick)[] buttons)
     {
         if (buttons == null || buttons.Length == 0) { return; }
@@ -3431,7 +3706,6 @@ public class NorasWardrobeEditor : Editor
     }
 }
 #endif
-
 
 public enum HairName
 {
@@ -3557,7 +3831,7 @@ public enum Eyes
     Default,
     Sun,
     Lightning,
-    Butterfly,
+    Papilio,
     Cloud,
     Invisible,
     DemonEyes,
@@ -3569,7 +3843,7 @@ public enum Eyes
 public enum WingsName
 {
     None,
-    Butterfly,
+    Papilio,
     AngelWings,
     WingPlaceholder2,
     WingPlaceholder3,
@@ -3642,7 +3916,8 @@ public enum OutfitType
     NightOut,
     Special,
     Storyline,
-    Undergarments
+    Undergarments,
+    Deleted
 }
 
 public enum OutfitName
@@ -3988,5 +4263,10 @@ public enum OutfitName
     Demon,
     Serpient,
     Silicant,
-    WifelyDress
+    WifelyDress,
+    NothinatallSilicant,
+    NothinatallSerpient,
+    NothinatallDemon
 }
+
+

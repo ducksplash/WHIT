@@ -1,3 +1,4 @@
+#if UNITY_EDITOR
 using UnityEngine;
 using UnityEditor;
 
@@ -192,3 +193,5 @@ public static class MirrorBallCookieGenerator
         return direction.normalized;
     }
 }
+
+#endif

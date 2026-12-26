@@ -473,6 +473,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "ToggleWardrobe",
+                    "type": "Button",
+                    "id": "685ecaf1-09ba-4418-ac18-6d4be0bf254d",
+                    "expectedControlType": "",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -1991,6 +2000,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "ThirdPersonOverride",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "d8ec02a1-a41c-4007-9931-dee7d50a4ab9",
+                    "path": "<Keyboard>/w",
+                    "interactions": "Hold(duration=3)",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ToggleWardrobe",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "afe6db18-9e43-4043-97e0-fe2a1065249f",
+                    "path": "<Gamepad>/leftTrigger",
+                    "interactions": "Hold(duration=3)",
+                    "processors": "",
+                    "groups": "",
+                    "action": "ToggleWardrobe",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

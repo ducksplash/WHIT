@@ -24,7 +24,6 @@ public class Outfit : ScriptableObject
     
     public bool SpawnAs = true;
     public bool Jiggle;
-    public bool MarkedForDeletion = false;
     
     public List<GameObject> OutfitPrefabs;
     public Color lipsColor = new Color(0.95f, 0.6f, 0.7f);
@@ -97,7 +96,6 @@ public class OutfitEditor : Editor
         DrawStat("Band:", outfit.outfitBand.ToString(), statsFieldStyle);
         DrawStat("Spawnable:", outfit.SpawnAs.ToString(), statsFieldStyle);
         DrawStat("Jiggle:", outfit.Jiggle.ToString(), statsFieldStyle);
-        DrawStat("Marked For Deletion:", outfit.MarkedForDeletion.ToString(), statsFieldStyle);
         
         DrawColourStat("Lips:", outfit.lipsColor);
         DrawColourStat("Nails:", outfit.nailsColor);
@@ -143,17 +141,7 @@ public class OutfitEditor : Editor
         DrawDefaultInspector();
 
         EditorGUILayout.Space();
-
-        GUI.backgroundColor = outfit.MarkedForDeletion ? Color.green : Color.red;
-
-        string deletionButtonLabel = outfit.MarkedForDeletion ? "Un-Mark For Deletion" : "Mark For Deletion";
-
-        if (GUILayout.Button(deletionButtonLabel, outfitButtonStyle, GUILayout.Height(28)))
-        {
-            outfit.MarkedForDeletion = !outfit.MarkedForDeletion;
-            EditorUtility.SetDirty(outfit);
-        }
-
+        
         GUI.backgroundColor = Color.white;
     }
 
